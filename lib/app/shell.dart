@@ -56,6 +56,9 @@ class AppShell extends ConsumerWidget {
     return Scaffold(
       backgroundColor: p.ground,
       extendBody: true,
+      // The keyboard only ever belongs to a sheet or the Add screen above this
+      // page; resizing the page behind it on every keyboard frame is wasted work.
+      resizeToAvoidBottomInset: false,
       body: page,
       bottomNavigationBar: _BottomNav(
         location: location,

@@ -8,6 +8,8 @@ import '../data/repositories/category_repository.dart';
 import '../data/repositories/expense_repository.dart';
 import '../data/repositories/grocery_repository.dart';
 import '../data/repositories/settings_repository.dart';
+import '../data/repositories/savings.dart';
+import 'providers.dart' show nowProvider;
 
 /// The open database. `main()` overrides this; tests override it with an
 /// in-memory one. Widgets never touch it directly, only repositories do.
@@ -25,7 +27,10 @@ final billRepositoryProvider = Provider(
   (ref) => BillRepository(ref.watch(databaseProvider)),
 );
 final groceryRepositoryProvider = Provider(
-  (ref) => GroceryRepository(ref.watch(databaseProvider)),
+  (ref) => GroceryRepository(
+    ref.watch(databaseProvider),
+    clock: () => ref.read(nowProvider),
+  ),
 );
 final settingsRepositoryProvider = Provider(
   (ref) => SettingsRepository(ref.watch(databaseProvider)),
@@ -61,6 +66,39 @@ final monthTotalProvider = StreamProvider.family<int, Month>(
 final spentByCategoryProvider = StreamProvider.family<Map<int, int>, Month>(
   (ref, m) => ref.watch(expenseRepositoryProvider).watchTotalsByCategory(m),
 );
+
+final allExpensesProvider = StreamProvider<List<ExpenseWithCategory>>(
+  (ref) => ref.watch(expenseRepositoryProvider).watchAll(),
+);
+
+final spentByMonthProvider = StreamProvider<Map<Month, int>>(
+  (ref) => ref.watch(expenseRepositoryProvider).watchTotalsByMonth(),
+);
+
+final allBudgetsProvider = StreamProvider<List<Budget>>(
+  (ref) => ref.watch(budgetRepositoryProvider).watchAll(),
+);
+
+/// Budget minus spent for every month since the first budget.
+final savingsProvider = Provider<AsyncValue<SavingsSummary>>((ref) {
+  final budgets = ref.watch(allBudgetsProvider);
+  final spent = ref.watch(spentByMonthProvider);
+  final now = ref.watch(nowProvider);
+  if (budgets.value == null || spent.value == null) {
+    return budgets.hasError
+        ? AsyncError(budgets.error!, budgets.stackTrace!)
+        : spent.hasError
+        ? AsyncError(spent.error!, spent.stackTrace!)
+        : const AsyncLoading();
+  }
+  return AsyncData(
+    buildSavings(
+      budgets: budgets.value!,
+      spentByMonth: spent.value!,
+      now: Month.fromDate(now),
+    ),
+  );
+});
 
 final upcomingBillsProvider = StreamProvider<List<Bill>>(
   (ref) => ref.watch(billRepositoryProvider).watchUpcoming(),

@@ -9,7 +9,9 @@ import '../../core/format.dart';
 import '../../core/swipe.dart';
 import '../../core/ui.dart';
 import '../../data/repositories/expense_repository.dart';
+import '../../core/dates.dart';
 import '../../core/widgets.dart';
+import '../../data/db/month.dart';
 import '../../state/db_providers.dart';
 import '../../state/providers.dart';
 import 'expense_row.dart';
@@ -51,12 +53,135 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     );
   }
 
+  /// What the category chip and the search box leave in.
+  List<ExpenseWithCategory> _filter(List<ExpenseWithCategory> all) {
+    final q = _search.text.trim().toLowerCase();
+    return [
+      for (final e in all)
+        if ((_categoryId == null || e.category.id == _categoryId) &&
+            (q.isEmpty ||
+                e.expense.title.toLowerCase().contains(q) ||
+                e.category.name.toLowerCase().contains(q) ||
+                (e.expense.note ?? '').toLowerCase().contains(q)))
+          e,
+    ];
+  }
+
+  /// Every month at once: a total, then one card per month, newest first.
+  /// Each card is its own list child, so long histories still build lazily.
+  List<Widget> _allTimeChildren(
+    BuildContext context,
+    AsyncValue<List<ExpenseWithCategory>> data,
+    DateTime now,
+  ) {
+    final p = context.palette;
+    if (data.hasError) {
+      return [
+        AppCard(
+          child: Text(
+            'Could not read the data: ${data.error}',
+            style: context.text.bodyMedium!.copyWith(color: p.muted),
+          ),
+        ),
+      ];
+    }
+    final all = data.value;
+    if (all == null) return const [];
+    final shown = _filter(all);
+    final q = _search.text.trim();
+
+    if (shown.isEmpty) {
+      return [
+        AppCard(
+          child: EmptyState(
+            icon: LucideIcons.wallet,
+            title: all.isEmpty
+                ? 'No expenses yet'
+                : q.isNotEmpty
+                ? 'No match for "$q"'
+                : 'Nothing in this category',
+            message: all.isEmpty
+                ? 'Add what you spend and it shows up here.'
+                : 'Pick another category or search again.',
+          ),
+        ),
+      ];
+    }
+
+    // The list is newest first, so each month's expenses sit together.
+    final groups = <Month, List<ExpenseWithCategory>>{};
+    for (final e in shown) {
+      groups.putIfAbsent(Month.fromDate(e.expense.date), () => []).add(e);
+    }
+    final total = shown.fold<int>(0, (a, e) => a + e.expense.amount);
+
+    return [
+      AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('All time', style: context.text.bodySmall),
+            const SizedBox(height: 4),
+            Text(pkr(total), style: context.text.headlineSmall),
+            const SizedBox(height: 4),
+            Text(
+              '${shown.length} ${shown.length == 1 ? 'expense' : 'expenses'} '
+              'in ${groups.length} ${groups.length == 1 ? 'month' : 'months'}',
+              style: context.text.bodySmall,
+            ),
+          ],
+        ),
+      ).reveal(context, 3),
+      const SizedBox(height: 16),
+      for (final g in groups.entries) ...[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 6, 4, 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  monthName(g.key, withYear: true).toUpperCase(),
+                  style: context.text.labelSmall,
+                ),
+              ),
+              Text(
+                pkr(g.value.fold<int>(0, (a, e) => a + e.expense.amount)),
+                style: context.text.labelMedium,
+              ),
+            ],
+          ),
+        ),
+        AppCard(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+          child: Column(
+            children: [
+              for (final e in g.value)
+                SwipeRow(
+                  id: 'expense-${e.expense.id}',
+                  onDelete: () => _delete(context, e),
+                  child: ExpenseRow(
+                    item: e,
+                    now: now,
+                    onTap: () => context.push('/expense/${e.expense.id}'),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+      ],
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final now = ref.watch(nowProvider);
     final month = ref.watch(spendingMonthProvider);
+    final allTime = ref.watch(spendingAllTimeProvider);
     final categories = ref.watch(categoriesProvider).value ?? const [];
-    final expenses = ref.watch(expensesInMonthProvider(month));
+    final expenses = allTime
+        ? ref.watch(allExpensesProvider)
+        : ref.watch(expensesInMonthProvider(month));
 
     return PageBody(
       maxWidth: 760,
@@ -65,10 +190,32 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
           title: 'Spending',
           trailing: _AddButton(onTap: () => context.push('/add')),
         ).reveal(context, 0),
-        MonthSwitcher(
-          month: month,
-          now: now,
-          onChanged: (m) => ref.read(spendingMonthProvider.notifier).set(m),
+        Row(
+          children: [
+            Expanded(
+              child: AnimatedOpacity(
+                duration: Motion.fast,
+                opacity: allTime ? 0.35 : 1,
+                child: IgnorePointer(
+                  ignoring: allTime,
+                  child: MonthSwitcher(
+                    month: month,
+                    now: now,
+                    onChanged: (m) =>
+                        ref.read(spendingMonthProvider.notifier).set(m),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            SelectChip(
+              label: 'All time',
+              icon: LucideIcons.calendarRange,
+              selected: allTime,
+              onTap: () =>
+                  ref.read(spendingAllTimeProvider.notifier).set(!allTime),
+            ),
+          ],
         ).reveal(context, 1),
         const SizedBox(height: 16),
         TextField(
@@ -107,81 +254,83 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
           ),
         ).reveal(context, 2),
         const SizedBox(height: 16),
-        AsyncView(
-          expenses,
-          data: (all) {
-            final q = _search.text.trim().toLowerCase();
-            final shown = [
-              for (final e in all)
-                if ((_categoryId == null || e.category.id == _categoryId) &&
-                    (q.isEmpty ||
-                        e.expense.title.toLowerCase().contains(q) ||
-                        e.category.name.toLowerCase().contains(q) ||
-                        (e.expense.note ?? '').toLowerCase().contains(q)))
-                  e,
-            ];
-            final total = shown.fold<int>(0, (a, e) => a + e.expense.amount);
-            return AppCard(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              child: AnimatedSize(
-                duration: Motion.base,
-                curve: Motion.curve,
-                alignment: Alignment.topCenter,
-                child: AnimatedSwitcher(
+        if (allTime)
+          ..._allTimeChildren(context, expenses, now)
+        else
+          AsyncView(
+            expenses,
+            data: (all) {
+              final q = _search.text.trim().toLowerCase();
+              final shown = _filter(all);
+              final total = shown.fold<int>(0, (a, e) => a + e.expense.amount);
+              return AppCard(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 12,
+                ),
+                child: AnimatedSize(
                   duration: Motion.base,
-                  child: Column(
-                    key: ValueKey((month, _categoryId, _search.text.trim())),
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: shown.isEmpty
-                        ? [
-                            EmptyState(
-                              icon: LucideIcons.wallet,
-                              title: all.isEmpty
-                                  ? 'No expenses yet'
-                                  : q.isNotEmpty
-                                  ? 'No match for "$q"'
-                                  : 'Nothing in this category',
-                              message: all.isEmpty
-                                  ? 'Add what you spend and it shows up here.'
-                                  : 'Pick another category or add an expense.',
-                              actions: [
-                                FilledButton(
-                                  style: FilledButton.styleFrom(
-                                    minimumSize: const Size(160, 46),
+                  curve: Motion.curve,
+                  alignment: Alignment.topCenter,
+                  child: AnimatedSwitcher(
+                    duration: Motion.base,
+                    child: Column(
+                      key: ValueKey((month, _categoryId, _search.text.trim())),
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: shown.isEmpty
+                          ? [
+                              EmptyState(
+                                icon: LucideIcons.wallet,
+                                title: all.isEmpty
+                                    ? 'No expenses yet'
+                                    : q.isNotEmpty
+                                    ? 'No match for "$q"'
+                                    : 'Nothing in this category',
+                                message: all.isEmpty
+                                    ? 'Add what you spend and it shows up here.'
+                                    : 'Pick another category or add an expense.',
+                                actions: [
+                                  FilledButton(
+                                    style: FilledButton.styleFrom(
+                                      minimumSize: const Size(160, 46),
+                                    ),
+                                    onPressed: () => context.push('/add'),
+                                    child: const Text('Add expense'),
                                   ),
-                                  onPressed: () => context.push('/add'),
-                                  child: const Text('Add expense'),
-                                ),
-                              ],
-                            ),
-                          ]
-                        : [
-                            Padding(
-                              padding: const EdgeInsets.only(top: 4, bottom: 4),
-                              child: Text(
-                                '${pkr(total)} across ${shown.length} '
-                                '${shown.length == 1 ? 'expense' : 'expenses'}',
-                                style: context.text.bodySmall,
+                                ],
                               ),
-                            ),
-                            for (final e in shown)
-                              SwipeRow(
-                                id: 'expense-${e.expense.id}',
-                                onDelete: () => _delete(context, e),
-                                child: ExpenseRow(
-                                  item: e,
-                                  now: now,
-                                  onTap: () =>
-                                      context.push('/expense/${e.expense.id}'),
+                            ]
+                          : [
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  top: 4,
+                                  bottom: 4,
+                                ),
+                                child: Text(
+                                  '${pkr(total)} across ${shown.length} '
+                                  '${shown.length == 1 ? 'expense' : 'expenses'}',
+                                  style: context.text.bodySmall,
                                 ),
                               ),
-                          ],
+                              for (final e in shown)
+                                SwipeRow(
+                                  id: 'expense-${e.expense.id}',
+                                  onDelete: () => _delete(context, e),
+                                  child: ExpenseRow(
+                                    item: e,
+                                    now: now,
+                                    onTap: () => context.push(
+                                      '/expense/${e.expense.id}',
+                                    ),
+                                  ),
+                                ),
+                            ],
+                    ),
                   ),
                 ),
-              ),
-            );
-          },
-        ).reveal(context, 3),
+              );
+            },
+          ).reveal(context, 3),
       ],
     );
   }

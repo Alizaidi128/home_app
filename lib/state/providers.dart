@@ -81,3 +81,14 @@ final spendingMonthProvider = NotifierProvider<MonthNotifier, Month>(
 final groceryMonthProvider = NotifierProvider<MonthNotifier, Month>(
   MonthNotifier.new,
 );
+
+/// Spending shows every month at once instead of one.
+class AllTimeNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+  void set(bool v) => state = v;
+}
+
+final spendingAllTimeProvider = NotifierProvider<AllTimeNotifier, bool>(
+  AllTimeNotifier.new,
+);

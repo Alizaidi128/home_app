@@ -1049,11 +1049,12 @@ class BillsCompanion extends UpdateCompanion<Bill> {
   }
 }
 
-class $ExpensesTable extends Expenses with TableInfo<$ExpensesTable, Expense> {
+class $GroceryListsTable extends GroceryLists
+    with TableInfo<$GroceryListsTable, GroceryList> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
-  $ExpensesTable(this.attachedDatabase, [this._alias]);
+  $GroceryListsTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
@@ -1067,71 +1068,23 @@ class $ExpensesTable extends Expenses with TableInfo<$ExpensesTable, Expense> {
       'PRIMARY KEY AUTOINCREMENT',
     ),
   );
-  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  static const VerificationMeta _yearMeta = const VerificationMeta('year');
   @override
-  late final GeneratedColumn<String> title = GeneratedColumn<String>(
-    'title',
-    aliasedName,
-    false,
-    additionalChecks: GeneratedColumn.checkTextLength(
-      minTextLength: 1,
-      maxTextLength: 120,
-    ),
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
-    'categoryId',
-  );
-  @override
-  late final GeneratedColumn<int> categoryId = GeneratedColumn<int>(
-    'category_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES categories (id)',
-    ),
-  );
-  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
-  @override
-  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
-    'amount',
+  late final GeneratedColumn<int> year = GeneratedColumn<int>(
+    'year',
     aliasedName,
     false,
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  static const VerificationMeta _monthMeta = const VerificationMeta('month');
   @override
-  late final GeneratedColumn<DateTime> date = GeneratedColumn<DateTime>(
-    'date',
+  late final GeneratedColumn<int> month = GeneratedColumn<int>(
+    'month',
     aliasedName,
     false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _noteMeta = const VerificationMeta('note');
-  @override
-  late final GeneratedColumn<String> note = GeneratedColumn<String>(
-    'note',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _billIdMeta = const VerificationMeta('billId');
-  @override
-  late final GeneratedColumn<int> billId = GeneratedColumn<int>(
-    'bill_id',
-    aliasedName,
-    true,
     type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES bills (id) ON DELETE SET NULL',
-    ),
+    requiredDuringInsert: true,
   );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
@@ -1146,24 +1099,15 @@ class $ExpensesTable extends Expenses with TableInfo<$ExpensesTable, Expense> {
     defaultValue: currentDateAndTime,
   );
   @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    title,
-    categoryId,
-    amount,
-    date,
-    note,
-    billId,
-    createdAt,
-  ];
+  List<GeneratedColumn> get $columns => [id, year, month, createdAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
-  static const String $name = 'expenses';
+  static const String $name = 'grocery_lists';
   @override
   VerificationContext validateIntegrity(
-    Insertable<Expense> instance, {
+    Insertable<GroceryList> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -1171,49 +1115,21 @@ class $ExpensesTable extends Expenses with TableInfo<$ExpensesTable, Expense> {
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     }
-    if (data.containsKey('title')) {
+    if (data.containsKey('year')) {
       context.handle(
-        _titleMeta,
-        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+        _yearMeta,
+        year.isAcceptableOrUnknown(data['year']!, _yearMeta),
       );
     } else if (isInserting) {
-      context.missing(_titleMeta);
+      context.missing(_yearMeta);
     }
-    if (data.containsKey('category_id')) {
+    if (data.containsKey('month')) {
       context.handle(
-        _categoryIdMeta,
-        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+        _monthMeta,
+        month.isAcceptableOrUnknown(data['month']!, _monthMeta),
       );
     } else if (isInserting) {
-      context.missing(_categoryIdMeta);
-    }
-    if (data.containsKey('amount')) {
-      context.handle(
-        _amountMeta,
-        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_amountMeta);
-    }
-    if (data.containsKey('date')) {
-      context.handle(
-        _dateMeta,
-        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_dateMeta);
-    }
-    if (data.containsKey('note')) {
-      context.handle(
-        _noteMeta,
-        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
-      );
-    }
-    if (data.containsKey('bill_id')) {
-      context.handle(
-        _billIdMeta,
-        billId.isAcceptableOrUnknown(data['bill_id']!, _billIdMeta),
-      );
+      context.missing(_monthMeta);
     }
     if (data.containsKey('created_at')) {
       context.handle(
@@ -1227,37 +1143,25 @@ class $ExpensesTable extends Expenses with TableInfo<$ExpensesTable, Expense> {
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  Expense map(Map<String, dynamic> data, {String? tablePrefix}) {
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {year, month},
+  ];
+  @override
+  GroceryList map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return Expense(
+    return GroceryList(
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
       )!,
-      title: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}title'],
-      )!,
-      categoryId: attachedDatabase.typeMapping.read(
+      year: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
-        data['${effectivePrefix}category_id'],
+        data['${effectivePrefix}year'],
       )!,
-      amount: attachedDatabase.typeMapping.read(
+      month: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
-        data['${effectivePrefix}amount'],
+        data['${effectivePrefix}month'],
       )!,
-      date: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}date'],
-      )!,
-      note: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}note'],
-      ),
-      billId: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}bill_id'],
-      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -1266,78 +1170,50 @@ class $ExpensesTable extends Expenses with TableInfo<$ExpensesTable, Expense> {
   }
 
   @override
-  $ExpensesTable createAlias(String alias) {
-    return $ExpensesTable(attachedDatabase, alias);
+  $GroceryListsTable createAlias(String alias) {
+    return $GroceryListsTable(attachedDatabase, alias);
   }
 }
 
-class Expense extends DataClass implements Insertable<Expense> {
+class GroceryList extends DataClass implements Insertable<GroceryList> {
   final int id;
-  final String title;
-  final int categoryId;
-  final int amount;
-  final DateTime date;
-  final String? note;
-
-  /// Set when this expense is the payment of a bill.
-  final int? billId;
+  final int year;
+  final int month;
   final DateTime createdAt;
-  const Expense({
+  const GroceryList({
     required this.id,
-    required this.title,
-    required this.categoryId,
-    required this.amount,
-    required this.date,
-    this.note,
-    this.billId,
+    required this.year,
+    required this.month,
     required this.createdAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
-    map['title'] = Variable<String>(title);
-    map['category_id'] = Variable<int>(categoryId);
-    map['amount'] = Variable<int>(amount);
-    map['date'] = Variable<DateTime>(date);
-    if (!nullToAbsent || note != null) {
-      map['note'] = Variable<String>(note);
-    }
-    if (!nullToAbsent || billId != null) {
-      map['bill_id'] = Variable<int>(billId);
-    }
+    map['year'] = Variable<int>(year);
+    map['month'] = Variable<int>(month);
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
 
-  ExpensesCompanion toCompanion(bool nullToAbsent) {
-    return ExpensesCompanion(
+  GroceryListsCompanion toCompanion(bool nullToAbsent) {
+    return GroceryListsCompanion(
       id: Value(id),
-      title: Value(title),
-      categoryId: Value(categoryId),
-      amount: Value(amount),
-      date: Value(date),
-      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
-      billId: billId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(billId),
+      year: Value(year),
+      month: Value(month),
       createdAt: Value(createdAt),
     );
   }
 
-  factory Expense.fromJson(
+  factory GroceryList.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return Expense(
+    return GroceryList(
       id: serializer.fromJson<int>(json['id']),
-      title: serializer.fromJson<String>(json['title']),
-      categoryId: serializer.fromJson<int>(json['categoryId']),
-      amount: serializer.fromJson<int>(json['amount']),
-      date: serializer.fromJson<DateTime>(json['date']),
-      note: serializer.fromJson<String?>(json['note']),
-      billId: serializer.fromJson<int?>(json['billId']),
+      year: serializer.fromJson<int>(json['year']),
+      month: serializer.fromJson<int>(json['month']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -1346,154 +1222,93 @@ class Expense extends DataClass implements Insertable<Expense> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
-      'title': serializer.toJson<String>(title),
-      'categoryId': serializer.toJson<int>(categoryId),
-      'amount': serializer.toJson<int>(amount),
-      'date': serializer.toJson<DateTime>(date),
-      'note': serializer.toJson<String?>(note),
-      'billId': serializer.toJson<int?>(billId),
+      'year': serializer.toJson<int>(year),
+      'month': serializer.toJson<int>(month),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
 
-  Expense copyWith({
-    int? id,
-    String? title,
-    int? categoryId,
-    int? amount,
-    DateTime? date,
-    Value<String?> note = const Value.absent(),
-    Value<int?> billId = const Value.absent(),
-    DateTime? createdAt,
-  }) => Expense(
-    id: id ?? this.id,
-    title: title ?? this.title,
-    categoryId: categoryId ?? this.categoryId,
-    amount: amount ?? this.amount,
-    date: date ?? this.date,
-    note: note.present ? note.value : this.note,
-    billId: billId.present ? billId.value : this.billId,
-    createdAt: createdAt ?? this.createdAt,
-  );
-  Expense copyWithCompanion(ExpensesCompanion data) {
-    return Expense(
+  GroceryList copyWith({int? id, int? year, int? month, DateTime? createdAt}) =>
+      GroceryList(
+        id: id ?? this.id,
+        year: year ?? this.year,
+        month: month ?? this.month,
+        createdAt: createdAt ?? this.createdAt,
+      );
+  GroceryList copyWithCompanion(GroceryListsCompanion data) {
+    return GroceryList(
       id: data.id.present ? data.id.value : this.id,
-      title: data.title.present ? data.title.value : this.title,
-      categoryId: data.categoryId.present
-          ? data.categoryId.value
-          : this.categoryId,
-      amount: data.amount.present ? data.amount.value : this.amount,
-      date: data.date.present ? data.date.value : this.date,
-      note: data.note.present ? data.note.value : this.note,
-      billId: data.billId.present ? data.billId.value : this.billId,
+      year: data.year.present ? data.year.value : this.year,
+      month: data.month.present ? data.month.value : this.month,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
 
   @override
   String toString() {
-    return (StringBuffer('Expense(')
+    return (StringBuffer('GroceryList(')
           ..write('id: $id, ')
-          ..write('title: $title, ')
-          ..write('categoryId: $categoryId, ')
-          ..write('amount: $amount, ')
-          ..write('date: $date, ')
-          ..write('note: $note, ')
-          ..write('billId: $billId, ')
+          ..write('year: $year, ')
+          ..write('month: $month, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, title, categoryId, amount, date, note, billId, createdAt);
+  int get hashCode => Object.hash(id, year, month, createdAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is Expense &&
+      (other is GroceryList &&
           other.id == this.id &&
-          other.title == this.title &&
-          other.categoryId == this.categoryId &&
-          other.amount == this.amount &&
-          other.date == this.date &&
-          other.note == this.note &&
-          other.billId == this.billId &&
+          other.year == this.year &&
+          other.month == this.month &&
           other.createdAt == this.createdAt);
 }
 
-class ExpensesCompanion extends UpdateCompanion<Expense> {
+class GroceryListsCompanion extends UpdateCompanion<GroceryList> {
   final Value<int> id;
-  final Value<String> title;
-  final Value<int> categoryId;
-  final Value<int> amount;
-  final Value<DateTime> date;
-  final Value<String?> note;
-  final Value<int?> billId;
+  final Value<int> year;
+  final Value<int> month;
   final Value<DateTime> createdAt;
-  const ExpensesCompanion({
+  const GroceryListsCompanion({
     this.id = const Value.absent(),
-    this.title = const Value.absent(),
-    this.categoryId = const Value.absent(),
-    this.amount = const Value.absent(),
-    this.date = const Value.absent(),
-    this.note = const Value.absent(),
-    this.billId = const Value.absent(),
+    this.year = const Value.absent(),
+    this.month = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
-  ExpensesCompanion.insert({
+  GroceryListsCompanion.insert({
     this.id = const Value.absent(),
-    required String title,
-    required int categoryId,
-    required int amount,
-    required DateTime date,
-    this.note = const Value.absent(),
-    this.billId = const Value.absent(),
+    required int year,
+    required int month,
     this.createdAt = const Value.absent(),
-  }) : title = Value(title),
-       categoryId = Value(categoryId),
-       amount = Value(amount),
-       date = Value(date);
-  static Insertable<Expense> custom({
+  }) : year = Value(year),
+       month = Value(month);
+  static Insertable<GroceryList> custom({
     Expression<int>? id,
-    Expression<String>? title,
-    Expression<int>? categoryId,
-    Expression<int>? amount,
-    Expression<DateTime>? date,
-    Expression<String>? note,
-    Expression<int>? billId,
+    Expression<int>? year,
+    Expression<int>? month,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
-      if (title != null) 'title': title,
-      if (categoryId != null) 'category_id': categoryId,
-      if (amount != null) 'amount': amount,
-      if (date != null) 'date': date,
-      if (note != null) 'note': note,
-      if (billId != null) 'bill_id': billId,
+      if (year != null) 'year': year,
+      if (month != null) 'month': month,
       if (createdAt != null) 'created_at': createdAt,
     });
   }
 
-  ExpensesCompanion copyWith({
+  GroceryListsCompanion copyWith({
     Value<int>? id,
-    Value<String>? title,
-    Value<int>? categoryId,
-    Value<int>? amount,
-    Value<DateTime>? date,
-    Value<String?>? note,
-    Value<int?>? billId,
+    Value<int>? year,
+    Value<int>? month,
     Value<DateTime>? createdAt,
   }) {
-    return ExpensesCompanion(
+    return GroceryListsCompanion(
       id: id ?? this.id,
-      title: title ?? this.title,
-      categoryId: categoryId ?? this.categoryId,
-      amount: amount ?? this.amount,
-      date: date ?? this.date,
-      note: note ?? this.note,
-      billId: billId ?? this.billId,
+      year: year ?? this.year,
+      month: month ?? this.month,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -1504,23 +1319,11 @@ class ExpensesCompanion extends UpdateCompanion<Expense> {
     if (id.present) {
       map['id'] = Variable<int>(id.value);
     }
-    if (title.present) {
-      map['title'] = Variable<String>(title.value);
+    if (year.present) {
+      map['year'] = Variable<int>(year.value);
     }
-    if (categoryId.present) {
-      map['category_id'] = Variable<int>(categoryId.value);
-    }
-    if (amount.present) {
-      map['amount'] = Variable<int>(amount.value);
-    }
-    if (date.present) {
-      map['date'] = Variable<DateTime>(date.value);
-    }
-    if (note.present) {
-      map['note'] = Variable<String>(note.value);
-    }
-    if (billId.present) {
-      map['bill_id'] = Variable<int>(billId.value);
+    if (month.present) {
+      map['month'] = Variable<int>(month.value);
     }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
@@ -1530,14 +1333,10 @@ class ExpensesCompanion extends UpdateCompanion<Expense> {
 
   @override
   String toString() {
-    return (StringBuffer('ExpensesCompanion(')
+    return (StringBuffer('GroceryListsCompanion(')
           ..write('id: $id, ')
-          ..write('title: $title, ')
-          ..write('categoryId: $categoryId, ')
-          ..write('amount: $amount, ')
-          ..write('date: $date, ')
-          ..write('note: $note, ')
-          ..write('billId: $billId, ')
+          ..write('year: $year, ')
+          ..write('month: $month, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -2326,639 +2125,6 @@ class GroceryItemsCompanion extends UpdateCompanion<GroceryItem> {
   }
 }
 
-class $GroceryPricesTable extends GroceryPrices
-    with TableInfo<$GroceryPricesTable, GroceryPrice> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $GroceryPricesTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
-  @override
-  late final GeneratedColumn<int> id = GeneratedColumn<int>(
-    'id',
-    aliasedName,
-    false,
-    hasAutoIncrement: true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'PRIMARY KEY AUTOINCREMENT',
-    ),
-  );
-  static const VerificationMeta _itemIdMeta = const VerificationMeta('itemId');
-  @override
-  late final GeneratedColumn<int> itemId = GeneratedColumn<int>(
-    'item_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES grocery_items (id) ON DELETE CASCADE',
-    ),
-  );
-  static const VerificationMeta _priceMeta = const VerificationMeta('price');
-  @override
-  late final GeneratedColumn<int> price = GeneratedColumn<int>(
-    'price',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _unitMeta = const VerificationMeta('unit');
-  @override
-  late final GeneratedColumn<String> unit = GeneratedColumn<String>(
-    'unit',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(''),
-  );
-  static const VerificationMeta _dateMeta = const VerificationMeta('date');
-  @override
-  late final GeneratedColumn<DateTime> date = GeneratedColumn<DateTime>(
-    'date',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
-  );
-  @override
-  List<GeneratedColumn> get $columns => [id, itemId, price, unit, date];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'grocery_prices';
-  @override
-  VerificationContext validateIntegrity(
-    Insertable<GroceryPrice> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    }
-    if (data.containsKey('item_id')) {
-      context.handle(
-        _itemIdMeta,
-        itemId.isAcceptableOrUnknown(data['item_id']!, _itemIdMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_itemIdMeta);
-    }
-    if (data.containsKey('price')) {
-      context.handle(
-        _priceMeta,
-        price.isAcceptableOrUnknown(data['price']!, _priceMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_priceMeta);
-    }
-    if (data.containsKey('unit')) {
-      context.handle(
-        _unitMeta,
-        unit.isAcceptableOrUnknown(data['unit']!, _unitMeta),
-      );
-    }
-    if (data.containsKey('date')) {
-      context.handle(
-        _dateMeta,
-        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_dateMeta);
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  GroceryPrice map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return GroceryPrice(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}id'],
-      )!,
-      itemId: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}item_id'],
-      )!,
-      price: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}price'],
-      )!,
-      unit: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}unit'],
-      )!,
-      date: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}date'],
-      )!,
-    );
-  }
-
-  @override
-  $GroceryPricesTable createAlias(String alias) {
-    return $GroceryPricesTable(attachedDatabase, alias);
-  }
-}
-
-class GroceryPrice extends DataClass implements Insertable<GroceryPrice> {
-  final int id;
-  final int itemId;
-  final int price;
-  final String unit;
-  final DateTime date;
-  const GroceryPrice({
-    required this.id,
-    required this.itemId,
-    required this.price,
-    required this.unit,
-    required this.date,
-  });
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['id'] = Variable<int>(id);
-    map['item_id'] = Variable<int>(itemId);
-    map['price'] = Variable<int>(price);
-    map['unit'] = Variable<String>(unit);
-    map['date'] = Variable<DateTime>(date);
-    return map;
-  }
-
-  GroceryPricesCompanion toCompanion(bool nullToAbsent) {
-    return GroceryPricesCompanion(
-      id: Value(id),
-      itemId: Value(itemId),
-      price: Value(price),
-      unit: Value(unit),
-      date: Value(date),
-    );
-  }
-
-  factory GroceryPrice.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return GroceryPrice(
-      id: serializer.fromJson<int>(json['id']),
-      itemId: serializer.fromJson<int>(json['itemId']),
-      price: serializer.fromJson<int>(json['price']),
-      unit: serializer.fromJson<String>(json['unit']),
-      date: serializer.fromJson<DateTime>(json['date']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'id': serializer.toJson<int>(id),
-      'itemId': serializer.toJson<int>(itemId),
-      'price': serializer.toJson<int>(price),
-      'unit': serializer.toJson<String>(unit),
-      'date': serializer.toJson<DateTime>(date),
-    };
-  }
-
-  GroceryPrice copyWith({
-    int? id,
-    int? itemId,
-    int? price,
-    String? unit,
-    DateTime? date,
-  }) => GroceryPrice(
-    id: id ?? this.id,
-    itemId: itemId ?? this.itemId,
-    price: price ?? this.price,
-    unit: unit ?? this.unit,
-    date: date ?? this.date,
-  );
-  GroceryPrice copyWithCompanion(GroceryPricesCompanion data) {
-    return GroceryPrice(
-      id: data.id.present ? data.id.value : this.id,
-      itemId: data.itemId.present ? data.itemId.value : this.itemId,
-      price: data.price.present ? data.price.value : this.price,
-      unit: data.unit.present ? data.unit.value : this.unit,
-      date: data.date.present ? data.date.value : this.date,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('GroceryPrice(')
-          ..write('id: $id, ')
-          ..write('itemId: $itemId, ')
-          ..write('price: $price, ')
-          ..write('unit: $unit, ')
-          ..write('date: $date')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(id, itemId, price, unit, date);
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is GroceryPrice &&
-          other.id == this.id &&
-          other.itemId == this.itemId &&
-          other.price == this.price &&
-          other.unit == this.unit &&
-          other.date == this.date);
-}
-
-class GroceryPricesCompanion extends UpdateCompanion<GroceryPrice> {
-  final Value<int> id;
-  final Value<int> itemId;
-  final Value<int> price;
-  final Value<String> unit;
-  final Value<DateTime> date;
-  const GroceryPricesCompanion({
-    this.id = const Value.absent(),
-    this.itemId = const Value.absent(),
-    this.price = const Value.absent(),
-    this.unit = const Value.absent(),
-    this.date = const Value.absent(),
-  });
-  GroceryPricesCompanion.insert({
-    this.id = const Value.absent(),
-    required int itemId,
-    required int price,
-    this.unit = const Value.absent(),
-    required DateTime date,
-  }) : itemId = Value(itemId),
-       price = Value(price),
-       date = Value(date);
-  static Insertable<GroceryPrice> custom({
-    Expression<int>? id,
-    Expression<int>? itemId,
-    Expression<int>? price,
-    Expression<String>? unit,
-    Expression<DateTime>? date,
-  }) {
-    return RawValuesInsertable({
-      if (id != null) 'id': id,
-      if (itemId != null) 'item_id': itemId,
-      if (price != null) 'price': price,
-      if (unit != null) 'unit': unit,
-      if (date != null) 'date': date,
-    });
-  }
-
-  GroceryPricesCompanion copyWith({
-    Value<int>? id,
-    Value<int>? itemId,
-    Value<int>? price,
-    Value<String>? unit,
-    Value<DateTime>? date,
-  }) {
-    return GroceryPricesCompanion(
-      id: id ?? this.id,
-      itemId: itemId ?? this.itemId,
-      price: price ?? this.price,
-      unit: unit ?? this.unit,
-      date: date ?? this.date,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<int>(id.value);
-    }
-    if (itemId.present) {
-      map['item_id'] = Variable<int>(itemId.value);
-    }
-    if (price.present) {
-      map['price'] = Variable<int>(price.value);
-    }
-    if (unit.present) {
-      map['unit'] = Variable<String>(unit.value);
-    }
-    if (date.present) {
-      map['date'] = Variable<DateTime>(date.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('GroceryPricesCompanion(')
-          ..write('id: $id, ')
-          ..write('itemId: $itemId, ')
-          ..write('price: $price, ')
-          ..write('unit: $unit, ')
-          ..write('date: $date')
-          ..write(')'))
-        .toString();
-  }
-}
-
-class $GroceryListsTable extends GroceryLists
-    with TableInfo<$GroceryListsTable, GroceryList> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $GroceryListsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
-  @override
-  late final GeneratedColumn<int> id = GeneratedColumn<int>(
-    'id',
-    aliasedName,
-    false,
-    hasAutoIncrement: true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'PRIMARY KEY AUTOINCREMENT',
-    ),
-  );
-  static const VerificationMeta _yearMeta = const VerificationMeta('year');
-  @override
-  late final GeneratedColumn<int> year = GeneratedColumn<int>(
-    'year',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _monthMeta = const VerificationMeta('month');
-  @override
-  late final GeneratedColumn<int> month = GeneratedColumn<int>(
-    'month',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _createdAtMeta = const VerificationMeta(
-    'createdAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
-    'created_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-    defaultValue: currentDateAndTime,
-  );
-  @override
-  List<GeneratedColumn> get $columns => [id, year, month, createdAt];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'grocery_lists';
-  @override
-  VerificationContext validateIntegrity(
-    Insertable<GroceryList> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    }
-    if (data.containsKey('year')) {
-      context.handle(
-        _yearMeta,
-        year.isAcceptableOrUnknown(data['year']!, _yearMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_yearMeta);
-    }
-    if (data.containsKey('month')) {
-      context.handle(
-        _monthMeta,
-        month.isAcceptableOrUnknown(data['month']!, _monthMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_monthMeta);
-    }
-    if (data.containsKey('created_at')) {
-      context.handle(
-        _createdAtMeta,
-        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
-      );
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  List<Set<GeneratedColumn>> get uniqueKeys => [
-    {year, month},
-  ];
-  @override
-  GroceryList map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return GroceryList(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}id'],
-      )!,
-      year: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}year'],
-      )!,
-      month: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}month'],
-      )!,
-      createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}created_at'],
-      )!,
-    );
-  }
-
-  @override
-  $GroceryListsTable createAlias(String alias) {
-    return $GroceryListsTable(attachedDatabase, alias);
-  }
-}
-
-class GroceryList extends DataClass implements Insertable<GroceryList> {
-  final int id;
-  final int year;
-  final int month;
-  final DateTime createdAt;
-  const GroceryList({
-    required this.id,
-    required this.year,
-    required this.month,
-    required this.createdAt,
-  });
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['id'] = Variable<int>(id);
-    map['year'] = Variable<int>(year);
-    map['month'] = Variable<int>(month);
-    map['created_at'] = Variable<DateTime>(createdAt);
-    return map;
-  }
-
-  GroceryListsCompanion toCompanion(bool nullToAbsent) {
-    return GroceryListsCompanion(
-      id: Value(id),
-      year: Value(year),
-      month: Value(month),
-      createdAt: Value(createdAt),
-    );
-  }
-
-  factory GroceryList.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return GroceryList(
-      id: serializer.fromJson<int>(json['id']),
-      year: serializer.fromJson<int>(json['year']),
-      month: serializer.fromJson<int>(json['month']),
-      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'id': serializer.toJson<int>(id),
-      'year': serializer.toJson<int>(year),
-      'month': serializer.toJson<int>(month),
-      'createdAt': serializer.toJson<DateTime>(createdAt),
-    };
-  }
-
-  GroceryList copyWith({int? id, int? year, int? month, DateTime? createdAt}) =>
-      GroceryList(
-        id: id ?? this.id,
-        year: year ?? this.year,
-        month: month ?? this.month,
-        createdAt: createdAt ?? this.createdAt,
-      );
-  GroceryList copyWithCompanion(GroceryListsCompanion data) {
-    return GroceryList(
-      id: data.id.present ? data.id.value : this.id,
-      year: data.year.present ? data.year.value : this.year,
-      month: data.month.present ? data.month.value : this.month,
-      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('GroceryList(')
-          ..write('id: $id, ')
-          ..write('year: $year, ')
-          ..write('month: $month, ')
-          ..write('createdAt: $createdAt')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(id, year, month, createdAt);
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is GroceryList &&
-          other.id == this.id &&
-          other.year == this.year &&
-          other.month == this.month &&
-          other.createdAt == this.createdAt);
-}
-
-class GroceryListsCompanion extends UpdateCompanion<GroceryList> {
-  final Value<int> id;
-  final Value<int> year;
-  final Value<int> month;
-  final Value<DateTime> createdAt;
-  const GroceryListsCompanion({
-    this.id = const Value.absent(),
-    this.year = const Value.absent(),
-    this.month = const Value.absent(),
-    this.createdAt = const Value.absent(),
-  });
-  GroceryListsCompanion.insert({
-    this.id = const Value.absent(),
-    required int year,
-    required int month,
-    this.createdAt = const Value.absent(),
-  }) : year = Value(year),
-       month = Value(month);
-  static Insertable<GroceryList> custom({
-    Expression<int>? id,
-    Expression<int>? year,
-    Expression<int>? month,
-    Expression<DateTime>? createdAt,
-  }) {
-    return RawValuesInsertable({
-      if (id != null) 'id': id,
-      if (year != null) 'year': year,
-      if (month != null) 'month': month,
-      if (createdAt != null) 'created_at': createdAt,
-    });
-  }
-
-  GroceryListsCompanion copyWith({
-    Value<int>? id,
-    Value<int>? year,
-    Value<int>? month,
-    Value<DateTime>? createdAt,
-  }) {
-    return GroceryListsCompanion(
-      id: id ?? this.id,
-      year: year ?? this.year,
-      month: month ?? this.month,
-      createdAt: createdAt ?? this.createdAt,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<int>(id.value);
-    }
-    if (year.present) {
-      map['year'] = Variable<int>(year.value);
-    }
-    if (month.present) {
-      map['month'] = Variable<int>(month.value);
-    }
-    if (createdAt.present) {
-      map['created_at'] = Variable<DateTime>(createdAt.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('GroceryListsCompanion(')
-          ..write('id: $id, ')
-          ..write('year: $year, ')
-          ..write('month: $month, ')
-          ..write('createdAt: $createdAt')
-          ..write(')'))
-        .toString();
-  }
-}
-
 class $GroceryLinesTable extends GroceryLines
     with TableInfo<$GroceryLinesTable, GroceryLine> {
   @override
@@ -3556,6 +2722,910 @@ class GroceryLinesCompanion extends UpdateCompanion<GroceryLine> {
   }
 }
 
+class $ExpensesTable extends Expenses with TableInfo<$ExpensesTable, Expense> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ExpensesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 120,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<int> categoryId = GeneratedColumn<int>(
+    'category_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES categories (id)',
+    ),
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  @override
+  late final GeneratedColumn<DateTime> date = GeneratedColumn<DateTime>(
+    'date',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _billIdMeta = const VerificationMeta('billId');
+  @override
+  late final GeneratedColumn<int> billId = GeneratedColumn<int>(
+    'bill_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES bills (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _groceryLineIdMeta = const VerificationMeta(
+    'groceryLineId',
+  );
+  @override
+  late final GeneratedColumn<int> groceryLineId = GeneratedColumn<int>(
+    'grocery_line_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES grocery_lines (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    title,
+    categoryId,
+    amount,
+    date,
+    note,
+    billId,
+    groceryLineId,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'expenses';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Expense> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_categoryIdMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('date')) {
+      context.handle(
+        _dateMeta,
+        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('bill_id')) {
+      context.handle(
+        _billIdMeta,
+        billId.isAcceptableOrUnknown(data['bill_id']!, _billIdMeta),
+      );
+    }
+    if (data.containsKey('grocery_line_id')) {
+      context.handle(
+        _groceryLineIdMeta,
+        groceryLineId.isAcceptableOrUnknown(
+          data['grocery_line_id']!,
+          _groceryLineIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Expense map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Expense(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}category_id'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount'],
+      )!,
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      billId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}bill_id'],
+      ),
+      groceryLineId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}grocery_line_id'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ExpensesTable createAlias(String alias) {
+    return $ExpensesTable(attachedDatabase, alias);
+  }
+}
+
+class Expense extends DataClass implements Insertable<Expense> {
+  final int id;
+  final String title;
+  final int categoryId;
+  final int amount;
+  final DateTime date;
+  final String? note;
+
+  /// Set when this expense is the payment of a bill.
+  final int? billId;
+
+  /// Set when this expense mirrors a ticked grocery line. Unticking the line
+  /// (or removing it) removes the expense again.
+  final int? groceryLineId;
+  final DateTime createdAt;
+  const Expense({
+    required this.id,
+    required this.title,
+    required this.categoryId,
+    required this.amount,
+    required this.date,
+    this.note,
+    this.billId,
+    this.groceryLineId,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['title'] = Variable<String>(title);
+    map['category_id'] = Variable<int>(categoryId);
+    map['amount'] = Variable<int>(amount);
+    map['date'] = Variable<DateTime>(date);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    if (!nullToAbsent || billId != null) {
+      map['bill_id'] = Variable<int>(billId);
+    }
+    if (!nullToAbsent || groceryLineId != null) {
+      map['grocery_line_id'] = Variable<int>(groceryLineId);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  ExpensesCompanion toCompanion(bool nullToAbsent) {
+    return ExpensesCompanion(
+      id: Value(id),
+      title: Value(title),
+      categoryId: Value(categoryId),
+      amount: Value(amount),
+      date: Value(date),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      billId: billId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(billId),
+      groceryLineId: groceryLineId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(groceryLineId),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory Expense.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Expense(
+      id: serializer.fromJson<int>(json['id']),
+      title: serializer.fromJson<String>(json['title']),
+      categoryId: serializer.fromJson<int>(json['categoryId']),
+      amount: serializer.fromJson<int>(json['amount']),
+      date: serializer.fromJson<DateTime>(json['date']),
+      note: serializer.fromJson<String?>(json['note']),
+      billId: serializer.fromJson<int?>(json['billId']),
+      groceryLineId: serializer.fromJson<int?>(json['groceryLineId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'title': serializer.toJson<String>(title),
+      'categoryId': serializer.toJson<int>(categoryId),
+      'amount': serializer.toJson<int>(amount),
+      'date': serializer.toJson<DateTime>(date),
+      'note': serializer.toJson<String?>(note),
+      'billId': serializer.toJson<int?>(billId),
+      'groceryLineId': serializer.toJson<int?>(groceryLineId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  Expense copyWith({
+    int? id,
+    String? title,
+    int? categoryId,
+    int? amount,
+    DateTime? date,
+    Value<String?> note = const Value.absent(),
+    Value<int?> billId = const Value.absent(),
+    Value<int?> groceryLineId = const Value.absent(),
+    DateTime? createdAt,
+  }) => Expense(
+    id: id ?? this.id,
+    title: title ?? this.title,
+    categoryId: categoryId ?? this.categoryId,
+    amount: amount ?? this.amount,
+    date: date ?? this.date,
+    note: note.present ? note.value : this.note,
+    billId: billId.present ? billId.value : this.billId,
+    groceryLineId: groceryLineId.present
+        ? groceryLineId.value
+        : this.groceryLineId,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  Expense copyWithCompanion(ExpensesCompanion data) {
+    return Expense(
+      id: data.id.present ? data.id.value : this.id,
+      title: data.title.present ? data.title.value : this.title,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      date: data.date.present ? data.date.value : this.date,
+      note: data.note.present ? data.note.value : this.note,
+      billId: data.billId.present ? data.billId.value : this.billId,
+      groceryLineId: data.groceryLineId.present
+          ? data.groceryLineId.value
+          : this.groceryLineId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Expense(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('amount: $amount, ')
+          ..write('date: $date, ')
+          ..write('note: $note, ')
+          ..write('billId: $billId, ')
+          ..write('groceryLineId: $groceryLineId, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    title,
+    categoryId,
+    amount,
+    date,
+    note,
+    billId,
+    groceryLineId,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Expense &&
+          other.id == this.id &&
+          other.title == this.title &&
+          other.categoryId == this.categoryId &&
+          other.amount == this.amount &&
+          other.date == this.date &&
+          other.note == this.note &&
+          other.billId == this.billId &&
+          other.groceryLineId == this.groceryLineId &&
+          other.createdAt == this.createdAt);
+}
+
+class ExpensesCompanion extends UpdateCompanion<Expense> {
+  final Value<int> id;
+  final Value<String> title;
+  final Value<int> categoryId;
+  final Value<int> amount;
+  final Value<DateTime> date;
+  final Value<String?> note;
+  final Value<int?> billId;
+  final Value<int?> groceryLineId;
+  final Value<DateTime> createdAt;
+  const ExpensesCompanion({
+    this.id = const Value.absent(),
+    this.title = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.date = const Value.absent(),
+    this.note = const Value.absent(),
+    this.billId = const Value.absent(),
+    this.groceryLineId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  ExpensesCompanion.insert({
+    this.id = const Value.absent(),
+    required String title,
+    required int categoryId,
+    required int amount,
+    required DateTime date,
+    this.note = const Value.absent(),
+    this.billId = const Value.absent(),
+    this.groceryLineId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  }) : title = Value(title),
+       categoryId = Value(categoryId),
+       amount = Value(amount),
+       date = Value(date);
+  static Insertable<Expense> custom({
+    Expression<int>? id,
+    Expression<String>? title,
+    Expression<int>? categoryId,
+    Expression<int>? amount,
+    Expression<DateTime>? date,
+    Expression<String>? note,
+    Expression<int>? billId,
+    Expression<int>? groceryLineId,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (title != null) 'title': title,
+      if (categoryId != null) 'category_id': categoryId,
+      if (amount != null) 'amount': amount,
+      if (date != null) 'date': date,
+      if (note != null) 'note': note,
+      if (billId != null) 'bill_id': billId,
+      if (groceryLineId != null) 'grocery_line_id': groceryLineId,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  ExpensesCompanion copyWith({
+    Value<int>? id,
+    Value<String>? title,
+    Value<int>? categoryId,
+    Value<int>? amount,
+    Value<DateTime>? date,
+    Value<String?>? note,
+    Value<int?>? billId,
+    Value<int?>? groceryLineId,
+    Value<DateTime>? createdAt,
+  }) {
+    return ExpensesCompanion(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      categoryId: categoryId ?? this.categoryId,
+      amount: amount ?? this.amount,
+      date: date ?? this.date,
+      note: note ?? this.note,
+      billId: billId ?? this.billId,
+      groceryLineId: groceryLineId ?? this.groceryLineId,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<int>(categoryId.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<int>(amount.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<DateTime>(date.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (billId.present) {
+      map['bill_id'] = Variable<int>(billId.value);
+    }
+    if (groceryLineId.present) {
+      map['grocery_line_id'] = Variable<int>(groceryLineId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExpensesCompanion(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('amount: $amount, ')
+          ..write('date: $date, ')
+          ..write('note: $note, ')
+          ..write('billId: $billId, ')
+          ..write('groceryLineId: $groceryLineId, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $GroceryPricesTable extends GroceryPrices
+    with TableInfo<$GroceryPricesTable, GroceryPrice> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $GroceryPricesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _itemIdMeta = const VerificationMeta('itemId');
+  @override
+  late final GeneratedColumn<int> itemId = GeneratedColumn<int>(
+    'item_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES grocery_items (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _priceMeta = const VerificationMeta('price');
+  @override
+  late final GeneratedColumn<int> price = GeneratedColumn<int>(
+    'price',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _unitMeta = const VerificationMeta('unit');
+  @override
+  late final GeneratedColumn<String> unit = GeneratedColumn<String>(
+    'unit',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  @override
+  late final GeneratedColumn<DateTime> date = GeneratedColumn<DateTime>(
+    'date',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, itemId, price, unit, date];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'grocery_prices';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<GroceryPrice> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('item_id')) {
+      context.handle(
+        _itemIdMeta,
+        itemId.isAcceptableOrUnknown(data['item_id']!, _itemIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_itemIdMeta);
+    }
+    if (data.containsKey('price')) {
+      context.handle(
+        _priceMeta,
+        price.isAcceptableOrUnknown(data['price']!, _priceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_priceMeta);
+    }
+    if (data.containsKey('unit')) {
+      context.handle(
+        _unitMeta,
+        unit.isAcceptableOrUnknown(data['unit']!, _unitMeta),
+      );
+    }
+    if (data.containsKey('date')) {
+      context.handle(
+        _dateMeta,
+        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  GroceryPrice map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return GroceryPrice(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      itemId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}item_id'],
+      )!,
+      price: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}price'],
+      )!,
+      unit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}unit'],
+      )!,
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date'],
+      )!,
+    );
+  }
+
+  @override
+  $GroceryPricesTable createAlias(String alias) {
+    return $GroceryPricesTable(attachedDatabase, alias);
+  }
+}
+
+class GroceryPrice extends DataClass implements Insertable<GroceryPrice> {
+  final int id;
+  final int itemId;
+  final int price;
+  final String unit;
+  final DateTime date;
+  const GroceryPrice({
+    required this.id,
+    required this.itemId,
+    required this.price,
+    required this.unit,
+    required this.date,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['item_id'] = Variable<int>(itemId);
+    map['price'] = Variable<int>(price);
+    map['unit'] = Variable<String>(unit);
+    map['date'] = Variable<DateTime>(date);
+    return map;
+  }
+
+  GroceryPricesCompanion toCompanion(bool nullToAbsent) {
+    return GroceryPricesCompanion(
+      id: Value(id),
+      itemId: Value(itemId),
+      price: Value(price),
+      unit: Value(unit),
+      date: Value(date),
+    );
+  }
+
+  factory GroceryPrice.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return GroceryPrice(
+      id: serializer.fromJson<int>(json['id']),
+      itemId: serializer.fromJson<int>(json['itemId']),
+      price: serializer.fromJson<int>(json['price']),
+      unit: serializer.fromJson<String>(json['unit']),
+      date: serializer.fromJson<DateTime>(json['date']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'itemId': serializer.toJson<int>(itemId),
+      'price': serializer.toJson<int>(price),
+      'unit': serializer.toJson<String>(unit),
+      'date': serializer.toJson<DateTime>(date),
+    };
+  }
+
+  GroceryPrice copyWith({
+    int? id,
+    int? itemId,
+    int? price,
+    String? unit,
+    DateTime? date,
+  }) => GroceryPrice(
+    id: id ?? this.id,
+    itemId: itemId ?? this.itemId,
+    price: price ?? this.price,
+    unit: unit ?? this.unit,
+    date: date ?? this.date,
+  );
+  GroceryPrice copyWithCompanion(GroceryPricesCompanion data) {
+    return GroceryPrice(
+      id: data.id.present ? data.id.value : this.id,
+      itemId: data.itemId.present ? data.itemId.value : this.itemId,
+      price: data.price.present ? data.price.value : this.price,
+      unit: data.unit.present ? data.unit.value : this.unit,
+      date: data.date.present ? data.date.value : this.date,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GroceryPrice(')
+          ..write('id: $id, ')
+          ..write('itemId: $itemId, ')
+          ..write('price: $price, ')
+          ..write('unit: $unit, ')
+          ..write('date: $date')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, itemId, price, unit, date);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is GroceryPrice &&
+          other.id == this.id &&
+          other.itemId == this.itemId &&
+          other.price == this.price &&
+          other.unit == this.unit &&
+          other.date == this.date);
+}
+
+class GroceryPricesCompanion extends UpdateCompanion<GroceryPrice> {
+  final Value<int> id;
+  final Value<int> itemId;
+  final Value<int> price;
+  final Value<String> unit;
+  final Value<DateTime> date;
+  const GroceryPricesCompanion({
+    this.id = const Value.absent(),
+    this.itemId = const Value.absent(),
+    this.price = const Value.absent(),
+    this.unit = const Value.absent(),
+    this.date = const Value.absent(),
+  });
+  GroceryPricesCompanion.insert({
+    this.id = const Value.absent(),
+    required int itemId,
+    required int price,
+    this.unit = const Value.absent(),
+    required DateTime date,
+  }) : itemId = Value(itemId),
+       price = Value(price),
+       date = Value(date);
+  static Insertable<GroceryPrice> custom({
+    Expression<int>? id,
+    Expression<int>? itemId,
+    Expression<int>? price,
+    Expression<String>? unit,
+    Expression<DateTime>? date,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (itemId != null) 'item_id': itemId,
+      if (price != null) 'price': price,
+      if (unit != null) 'unit': unit,
+      if (date != null) 'date': date,
+    });
+  }
+
+  GroceryPricesCompanion copyWith({
+    Value<int>? id,
+    Value<int>? itemId,
+    Value<int>? price,
+    Value<String>? unit,
+    Value<DateTime>? date,
+  }) {
+    return GroceryPricesCompanion(
+      id: id ?? this.id,
+      itemId: itemId ?? this.itemId,
+      price: price ?? this.price,
+      unit: unit ?? this.unit,
+      date: date ?? this.date,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (itemId.present) {
+      map['item_id'] = Variable<int>(itemId.value);
+    }
+    if (price.present) {
+      map['price'] = Variable<int>(price.value);
+    }
+    if (unit.present) {
+      map['unit'] = Variable<String>(unit.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<DateTime>(date.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GroceryPricesCompanion(')
+          ..write('id: $id, ')
+          ..write('itemId: $itemId, ')
+          ..write('price: $price, ')
+          ..write('unit: $unit, ')
+          ..write('date: $date')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, Budget> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -4061,13 +4131,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $CategoriesTable categories = $CategoriesTable(this);
   late final $BillsTable bills = $BillsTable(this);
-  late final $ExpensesTable expenses = $ExpensesTable(this);
+  late final $GroceryListsTable groceryLists = $GroceryListsTable(this);
   late final $GroceryCategoriesTable groceryCategories =
       $GroceryCategoriesTable(this);
   late final $GroceryItemsTable groceryItems = $GroceryItemsTable(this);
-  late final $GroceryPricesTable groceryPrices = $GroceryPricesTable(this);
-  late final $GroceryListsTable groceryLists = $GroceryListsTable(this);
   late final $GroceryLinesTable groceryLines = $GroceryLinesTable(this);
+  late final $ExpensesTable expenses = $ExpensesTable(this);
+  late final $GroceryPricesTable groceryPrices = $GroceryPricesTable(this);
   late final $BudgetsTable budgets = $BudgetsTable(this);
   late final $AppSettingsTable appSettings = $AppSettingsTable(this);
   @override
@@ -4077,17 +4147,24 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     categories,
     bills,
-    expenses,
+    groceryLists,
     groceryCategories,
     groceryItems,
-    groceryPrices,
-    groceryLists,
     groceryLines,
+    expenses,
+    groceryPrices,
     budgets,
     appSettings,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'grocery_lists',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('grocery_lines', kind: UpdateKind.delete)],
+    ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
         'bills',
@@ -4097,17 +4174,17 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
+        'grocery_lines',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('expenses', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
         'grocery_items',
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('grocery_prices', kind: UpdateKind.delete)],
-    ),
-    WritePropagation(
-      on: TableUpdateQuery.onTableName(
-        'grocery_lists',
-        limitUpdateKind: UpdateKind.delete,
-      ),
-      result: [TableUpdate('grocery_lines', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -5024,69 +5101,47 @@ typedef $$BillsTableProcessedTableManager =
       Bill,
       PrefetchHooks Function({bool categoryId, bool expensesRefs})
     >;
-typedef $$ExpensesTableCreateCompanionBuilder = ExpensesCompanion Function({
-  Value<int> id,
-  required String title,
-  required int categoryId,
-  required int amount,
-  required DateTime date,
-  Value<String?> note,
-  Value<int?> billId,
-  Value<DateTime> createdAt,
-});
-typedef $$ExpensesTableUpdateCompanionBuilder = ExpensesCompanion Function({
-  Value<int> id,
-  Value<String> title,
-  Value<int> categoryId,
-  Value<int> amount,
-  Value<DateTime> date,
-  Value<String?> note,
-  Value<int?> billId,
-  Value<DateTime> createdAt,
-});
+typedef $$GroceryListsTableCreateCompanionBuilder =
+    GroceryListsCompanion Function({
+      Value<int> id,
+      required int year,
+      required int month,
+      Value<DateTime> createdAt,
+    });
+typedef $$GroceryListsTableUpdateCompanionBuilder =
+    GroceryListsCompanion Function({
+      Value<int> id,
+      Value<int> year,
+      Value<int> month,
+      Value<DateTime> createdAt,
+    });
 
-final class $$ExpensesTableReferences
-    extends BaseReferences<_$AppDatabase, $ExpensesTable, Expense> {
-  $$ExpensesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+final class $$GroceryListsTableReferences
+    extends BaseReferences<_$AppDatabase, $GroceryListsTable, GroceryList> {
+  $$GroceryListsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static $CategoriesTable _categoryIdTable(_$AppDatabase db) =>
-      db.categories.createAlias('expenses__category_id__categories__id');
+  static MultiTypedResultKey<$GroceryLinesTable, List<GroceryLine>>
+  _groceryLinesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.groceryLines,
+    aliasName: 'grocery_lists__id__grocery_lines__list_id',
+  );
 
-  $$CategoriesTableProcessedTableManager get categoryId {
-    final $_column = $_itemColumn<int>('category_id')!;
-
-    final manager = $$CategoriesTableTableManager(
+  $$GroceryLinesTableProcessedTableManager get groceryLinesRefs {
+    final manager = $$GroceryLinesTableTableManager(
       $_db,
-      $_db.categories,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_categoryIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: [item]),
-    );
-  }
+      $_db.groceryLines,
+    ).filter((f) => f.listId.id.sqlEquals($_itemColumn<int>('id')!));
 
-  static $BillsTable _billIdTable(_$AppDatabase db) =>
-      db.bills.createAlias('expenses__bill_id__bills__id');
-
-  $$BillsTableProcessedTableManager? get billId {
-    final $_column = $_itemColumn<int>('bill_id');
-    if ($_column == null) return null;
-    final manager = $$BillsTableTableManager(
-      $_db,
-      $_db.bills,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_billIdTable($_db));
-    if (item == null) return manager;
+    final cache = $_typedResult.readTableOrNull(_groceryLinesRefsTable($_db));
     return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: [item]),
+      manager.$state.copyWith(prefetchedData: cache),
     );
   }
 }
 
-class $$ExpensesTableFilterComposer
-    extends Composer<_$AppDatabase, $ExpensesTable> {
-  $$ExpensesTableFilterComposer({
+class $$GroceryListsTableFilterComposer
+    extends Composer<_$AppDatabase, $GroceryListsTable> {
+  $$GroceryListsTableFilterComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -5098,23 +5153,13 @@ class $$ExpensesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get title => $composableBuilder(
-    column: $table.title,
+  ColumnFilters<int> get year => $composableBuilder(
+    column: $table.year,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<int> get amount => $composableBuilder(
-    column: $table.amount,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get date => $composableBuilder(
-    column: $table.date,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get note => $composableBuilder(
-    column: $table.note,
+  ColumnFilters<int> get month => $composableBuilder(
+    column: $table.month,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5123,56 +5168,35 @@ class $$ExpensesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  $$CategoriesTableFilterComposer get categoryId {
-    final $$CategoriesTableFilterComposer composer = $composerBuilder(
+  Expression<bool> groceryLinesRefs(
+    Expression<bool> Function($$GroceryLinesTableFilterComposer f) f,
+  ) {
+    final $$GroceryLinesTableFilterComposer composer = $composerBuilder(
       composer: this,
-      getCurrentColumn: (t) => t.categoryId,
-      referencedTable: $db.categories,
-      getReferencedColumn: (t) => t.id,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.groceryLines,
+      getReferencedColumn: (t) => t.listId,
       builder:
           (
             joinBuilder, {
             $addJoinBuilderToRootComposer,
             $removeJoinBuilderFromRootComposer,
-          }) => $$CategoriesTableFilterComposer(
+          }) => $$GroceryLinesTableFilterComposer(
             $db: $db,
-            $table: $db.categories,
+            $table: $db.groceryLines,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
                 $removeJoinBuilderFromRootComposer,
           ),
     );
-    return composer;
-  }
-
-  $$BillsTableFilterComposer get billId {
-    final $$BillsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.billId,
-      referencedTable: $db.bills,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$BillsTableFilterComposer(
-            $db: $db,
-            $table: $db.bills,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
+    return f(composer);
   }
 }
 
-class $$ExpensesTableOrderingComposer
-    extends Composer<_$AppDatabase, $ExpensesTable> {
-  $$ExpensesTableOrderingComposer({
+class $$GroceryListsTableOrderingComposer
+    extends Composer<_$AppDatabase, $GroceryListsTable> {
+  $$GroceryListsTableOrderingComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -5184,23 +5208,13 @@ class $$ExpensesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get title => $composableBuilder(
-    column: $table.title,
+  ColumnOrderings<int> get year => $composableBuilder(
+    column: $table.year,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get amount => $composableBuilder(
-    column: $table.amount,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get date => $composableBuilder(
-    column: $table.date,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get note => $composableBuilder(
-    column: $table.note,
+  ColumnOrderings<int> get month => $composableBuilder(
+    column: $table.month,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -5208,57 +5222,11 @@ class $$ExpensesTableOrderingComposer
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
-
-  $$CategoriesTableOrderingComposer get categoryId {
-    final $$CategoriesTableOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.categoryId,
-      referencedTable: $db.categories,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$CategoriesTableOrderingComposer(
-            $db: $db,
-            $table: $db.categories,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-
-  $$BillsTableOrderingComposer get billId {
-    final $$BillsTableOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.billId,
-      referencedTable: $db.bills,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$BillsTableOrderingComposer(
-            $db: $db,
-            $table: $db.bills,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
 }
 
-class $$ExpensesTableAnnotationComposer
-    extends Composer<_$AppDatabase, $ExpensesTable> {
-  $$ExpensesTableAnnotationComposer({
+class $$GroceryListsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $GroceryListsTable> {
+  $$GroceryListsTableAnnotationComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -5268,190 +5236,127 @@ class $$ExpensesTableAnnotationComposer
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
-  GeneratedColumn<String> get title =>
-      $composableBuilder(column: $table.title, builder: (column) => column);
+  GeneratedColumn<int> get year =>
+      $composableBuilder(column: $table.year, builder: (column) => column);
 
-  GeneratedColumn<int> get amount =>
-      $composableBuilder(column: $table.amount, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get date =>
-      $composableBuilder(column: $table.date, builder: (column) => column);
-
-  GeneratedColumn<String> get note =>
-      $composableBuilder(column: $table.note, builder: (column) => column);
+  GeneratedColumn<int> get month =>
+      $composableBuilder(column: $table.month, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
-  $$CategoriesTableAnnotationComposer get categoryId {
-    final $$CategoriesTableAnnotationComposer composer = $composerBuilder(
+  Expression<T> groceryLinesRefs<T extends Object>(
+    Expression<T> Function($$GroceryLinesTableAnnotationComposer a) f,
+  ) {
+    final $$GroceryLinesTableAnnotationComposer composer = $composerBuilder(
       composer: this,
-      getCurrentColumn: (t) => t.categoryId,
-      referencedTable: $db.categories,
-      getReferencedColumn: (t) => t.id,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.groceryLines,
+      getReferencedColumn: (t) => t.listId,
       builder:
           (
             joinBuilder, {
             $addJoinBuilderToRootComposer,
             $removeJoinBuilderFromRootComposer,
-          }) => $$CategoriesTableAnnotationComposer(
+          }) => $$GroceryLinesTableAnnotationComposer(
             $db: $db,
-            $table: $db.categories,
+            $table: $db.groceryLines,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
                 $removeJoinBuilderFromRootComposer,
           ),
     );
-    return composer;
-  }
-
-  $$BillsTableAnnotationComposer get billId {
-    final $$BillsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.billId,
-      referencedTable: $db.bills,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$BillsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.bills,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
+    return f(composer);
   }
 }
 
-class $$ExpensesTableTableManager
+class $$GroceryListsTableTableManager
     extends
         RootTableManager<
           _$AppDatabase,
-          $ExpensesTable,
-          Expense,
-          $$ExpensesTableFilterComposer,
-          $$ExpensesTableOrderingComposer,
-          $$ExpensesTableAnnotationComposer,
-          $$ExpensesTableCreateCompanionBuilder,
-          $$ExpensesTableUpdateCompanionBuilder,
-          (Expense, $$ExpensesTableReferences),
-          Expense,
-          PrefetchHooks Function({bool categoryId, bool billId})
+          $GroceryListsTable,
+          GroceryList,
+          $$GroceryListsTableFilterComposer,
+          $$GroceryListsTableOrderingComposer,
+          $$GroceryListsTableAnnotationComposer,
+          $$GroceryListsTableCreateCompanionBuilder,
+          $$GroceryListsTableUpdateCompanionBuilder,
+          (GroceryList, $$GroceryListsTableReferences),
+          GroceryList,
+          PrefetchHooks Function({bool groceryLinesRefs})
         > {
-  $$ExpensesTableTableManager(_$AppDatabase db, $ExpensesTable table)
+  $$GroceryListsTableTableManager(_$AppDatabase db, $GroceryListsTable table)
     : super(
         TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
-              $$ExpensesTableFilterComposer($db: db, $table: table),
+              $$GroceryListsTableFilterComposer($db: db, $table: table),
           createOrderingComposer: () =>
-              $$ExpensesTableOrderingComposer($db: db, $table: table),
+              $$GroceryListsTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
-              $$ExpensesTableAnnotationComposer($db: db, $table: table),
+              $$GroceryListsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
-                Value<String> title = const Value.absent(),
-                Value<int> categoryId = const Value.absent(),
-                Value<int> amount = const Value.absent(),
-                Value<DateTime> date = const Value.absent(),
-                Value<String?> note = const Value.absent(),
-                Value<int?> billId = const Value.absent(),
+                Value<int> year = const Value.absent(),
+                Value<int> month = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
-              }) => ExpensesCompanion(
+              }) => GroceryListsCompanion(
                 id: id,
-                title: title,
-                categoryId: categoryId,
-                amount: amount,
-                date: date,
-                note: note,
-                billId: billId,
+                year: year,
+                month: month,
                 createdAt: createdAt,
               ),
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
-                required String title,
-                required int categoryId,
-                required int amount,
-                required DateTime date,
-                Value<String?> note = const Value.absent(),
-                Value<int?> billId = const Value.absent(),
+                required int year,
+                required int month,
                 Value<DateTime> createdAt = const Value.absent(),
-              }) => ExpensesCompanion.insert(
+              }) => GroceryListsCompanion.insert(
                 id: id,
-                title: title,
-                categoryId: categoryId,
-                amount: amount,
-                date: date,
-                note: note,
-                billId: billId,
+                year: year,
+                month: month,
                 createdAt: createdAt,
               ),
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$ExpensesTable, Expense>(table),
-                  $$ExpensesTableReferences(db, table, e),
+                  e.readTable<$GroceryListsTable, GroceryList>(table),
+                  $$GroceryListsTableReferences(db, table, e),
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({categoryId = false, billId = false}) {
+          prefetchHooksCallback: ({groceryLinesRefs = false}) {
             return PrefetchHooks(
               db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (categoryId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.categoryId,
-                        referencedTable: $$ExpensesTableReferences
-                            ._categoryIdTable(db),
-                        referencedColumn: $$ExpensesTableReferences
-                            ._categoryIdTable(db)
-                            .id,
-                      ) as T;
-                    }
-                    if (billId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.billId,
-                        referencedTable: $$ExpensesTableReferences._billIdTable(
-                          db,
-                        ),
-                        referencedColumn: $$ExpensesTableReferences
-                            ._billIdTable(db)
-                            .id,
-                      ) as T;
-                    }
-
-                    return state;
-                  },
+              explicitlyWatchedTables: [if (groceryLinesRefs) db.groceryLines],
+              addJoins: null,
               getPrefetchedDataCallback: (items) async {
-                return [];
+                return [
+                  if (groceryLinesRefs)
+                    await $_getPrefetchedDataByColumns<
+                      GroceryList,
+                      $GroceryListsTable,
+                      GroceryLine,
+                      $GroceryLinesTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$GroceryListsTableReferences
+                          ._groceryLinesRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$GroceryListsTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).groceryLinesRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'list_id',
+                      typedResults: items,
+                    ),
+                ];
               },
             );
           },
@@ -5459,19 +5364,19 @@ class $$ExpensesTableTableManager
       );
 }
 
-typedef $$ExpensesTableProcessedTableManager =
+typedef $$GroceryListsTableProcessedTableManager =
     ProcessedTableManager<
       _$AppDatabase,
-      $ExpensesTable,
-      Expense,
-      $$ExpensesTableFilterComposer,
-      $$ExpensesTableOrderingComposer,
-      $$ExpensesTableAnnotationComposer,
-      $$ExpensesTableCreateCompanionBuilder,
-      $$ExpensesTableUpdateCompanionBuilder,
-      (Expense, $$ExpensesTableReferences),
-      Expense,
-      PrefetchHooks Function({bool categoryId, bool billId})
+      $GroceryListsTable,
+      GroceryList,
+      $$GroceryListsTableFilterComposer,
+      $$GroceryListsTableOrderingComposer,
+      $$GroceryListsTableAnnotationComposer,
+      $$GroceryListsTableCreateCompanionBuilder,
+      $$GroceryListsTableUpdateCompanionBuilder,
+      (GroceryList, $$GroceryListsTableReferences),
+      GroceryList,
+      PrefetchHooks Function({bool groceryLinesRefs})
     >;
 typedef $$GroceryCategoriesTableCreateCompanionBuilder =
     GroceryCategoriesCompanion Function({
@@ -5790,24 +5695,6 @@ final class $$GroceryItemsTableReferences
     );
   }
 
-  static MultiTypedResultKey<$GroceryPricesTable, List<GroceryPrice>>
-  _groceryPricesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.groceryPrices,
-    aliasName: 'grocery_items__id__grocery_prices__item_id',
-  );
-
-  $$GroceryPricesTableProcessedTableManager get groceryPricesRefs {
-    final manager = $$GroceryPricesTableTableManager(
-      $_db,
-      $_db.groceryPrices,
-    ).filter((f) => f.itemId.id.sqlEquals($_itemColumn<int>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_groceryPricesRefsTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-
   static MultiTypedResultKey<$GroceryLinesTable, List<GroceryLine>>
   _groceryLinesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.groceryLines,
@@ -5821,6 +5708,24 @@ final class $$GroceryItemsTableReferences
     ).filter((f) => f.itemId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_groceryLinesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$GroceryPricesTable, List<GroceryPrice>>
+  _groceryPricesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.groceryPrices,
+    aliasName: 'grocery_items__id__grocery_prices__item_id',
+  );
+
+  $$GroceryPricesTableProcessedTableManager get groceryPricesRefs {
+    final manager = $$GroceryPricesTableTableManager(
+      $_db,
+      $_db.groceryPrices,
+    ).filter((f) => f.itemId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_groceryPricesRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -5894,31 +5799,6 @@ class $$GroceryItemsTableFilterComposer
     return composer;
   }
 
-  Expression<bool> groceryPricesRefs(
-    Expression<bool> Function($$GroceryPricesTableFilterComposer f) f,
-  ) {
-    final $$GroceryPricesTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.groceryPrices,
-      getReferencedColumn: (t) => t.itemId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$GroceryPricesTableFilterComposer(
-            $db: $db,
-            $table: $db.groceryPrices,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
   Expression<bool> groceryLinesRefs(
     Expression<bool> Function($$GroceryLinesTableFilterComposer f) f,
   ) {
@@ -5935,6 +5815,31 @@ class $$GroceryItemsTableFilterComposer
           }) => $$GroceryLinesTableFilterComposer(
             $db: $db,
             $table: $db.groceryLines,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> groceryPricesRefs(
+    Expression<bool> Function($$GroceryPricesTableFilterComposer f) f,
+  ) {
+    final $$GroceryPricesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.groceryPrices,
+      getReferencedColumn: (t) => t.itemId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GroceryPricesTableFilterComposer(
+            $db: $db,
+            $table: $db.groceryPrices,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -6071,31 +5976,6 @@ class $$GroceryItemsTableAnnotationComposer
     return composer;
   }
 
-  Expression<T> groceryPricesRefs<T extends Object>(
-    Expression<T> Function($$GroceryPricesTableAnnotationComposer a) f,
-  ) {
-    final $$GroceryPricesTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.groceryPrices,
-      getReferencedColumn: (t) => t.itemId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$GroceryPricesTableAnnotationComposer(
-            $db: $db,
-            $table: $db.groceryPrices,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
   Expression<T> groceryLinesRefs<T extends Object>(
     Expression<T> Function($$GroceryLinesTableAnnotationComposer a) f,
   ) {
@@ -6112,6 +5992,31 @@ class $$GroceryItemsTableAnnotationComposer
           }) => $$GroceryLinesTableAnnotationComposer(
             $db: $db,
             $table: $db.groceryLines,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> groceryPricesRefs<T extends Object>(
+    Expression<T> Function($$GroceryPricesTableAnnotationComposer a) f,
+  ) {
+    final $$GroceryPricesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.groceryPrices,
+      getReferencedColumn: (t) => t.itemId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GroceryPricesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.groceryPrices,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -6137,8 +6042,8 @@ class $$GroceryItemsTableTableManager
           GroceryItem,
           PrefetchHooks Function({
             bool categoryId,
-            bool groceryPricesRefs,
             bool groceryLinesRefs,
+            bool groceryPricesRefs,
           })
         > {
   $$GroceryItemsTableTableManager(_$AppDatabase db, $GroceryItemsTable table)
@@ -6203,14 +6108,14 @@ class $$GroceryItemsTableTableManager
           prefetchHooksCallback:
               ({
                 categoryId = false,
-                groceryPricesRefs = false,
                 groceryLinesRefs = false,
+                groceryPricesRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
-                    if (groceryPricesRefs) db.groceryPrices,
                     if (groceryLinesRefs) db.groceryLines,
+                    if (groceryPricesRefs) db.groceryPrices,
                   ],
                   addJoins:
                       <
@@ -6244,26 +6149,6 @@ class $$GroceryItemsTableTableManager
                       },
                   getPrefetchedDataCallback: (items) async {
                     return [
-                      if (groceryPricesRefs)
-                        await $_getPrefetchedDataByColumns<
-                          GroceryItem,
-                          $GroceryItemsTable,
-                          GroceryPrice,
-                          $GroceryPricesTable
-                        >(
-                          currentTable: table,
-                          referencedTable: $$GroceryItemsTableReferences
-                              ._groceryPricesRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$GroceryItemsTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).groceryPricesRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'item_id',
-                          typedResults: items,
-                        ),
                       if (groceryLinesRefs)
                         await $_getPrefetchedDataByColumns<
                           GroceryItem,
@@ -6280,6 +6165,26 @@ class $$GroceryItemsTableTableManager
                                 table,
                                 p0,
                               ).groceryLinesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'item_id',
+                          typedResults: items,
+                        ),
+                      if (groceryPricesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          GroceryItem,
+                          $GroceryItemsTable,
+                          GroceryPrice,
+                          $GroceryPricesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$GroceryItemsTableReferences
+                              ._groceryPricesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$GroceryItemsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).groceryPricesRefs,
                           currentColumn: 'id',
                           referencedColumn: 'item_id',
                           typedResults: items,
@@ -6306,9 +6211,1149 @@ typedef $$GroceryItemsTableProcessedTableManager =
       GroceryItem,
       PrefetchHooks Function({
         bool categoryId,
-        bool groceryPricesRefs,
         bool groceryLinesRefs,
+        bool groceryPricesRefs,
       })
+    >;
+typedef $$GroceryLinesTableCreateCompanionBuilder =
+    GroceryLinesCompanion Function({
+      Value<int> id,
+      required int listId,
+      required int itemId,
+      Value<double> qty,
+      Value<String> unit,
+      Value<int> estUnitPrice,
+      Value<int?> actualPaid,
+      Value<bool> bought,
+      Value<String?> store,
+      Value<String?> notes,
+    });
+typedef $$GroceryLinesTableUpdateCompanionBuilder =
+    GroceryLinesCompanion Function({
+      Value<int> id,
+      Value<int> listId,
+      Value<int> itemId,
+      Value<double> qty,
+      Value<String> unit,
+      Value<int> estUnitPrice,
+      Value<int?> actualPaid,
+      Value<bool> bought,
+      Value<String?> store,
+      Value<String?> notes,
+    });
+
+final class $$GroceryLinesTableReferences
+    extends BaseReferences<_$AppDatabase, $GroceryLinesTable, GroceryLine> {
+  $$GroceryLinesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $GroceryListsTable _listIdTable(_$AppDatabase db) =>
+      db.groceryLists.createAlias('grocery_lines__list_id__grocery_lists__id');
+
+  $$GroceryListsTableProcessedTableManager get listId {
+    final $_column = $_itemColumn<int>('list_id')!;
+
+    final manager = $$GroceryListsTableTableManager(
+      $_db,
+      $_db.groceryLists,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_listIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $GroceryItemsTable _itemIdTable(_$AppDatabase db) =>
+      db.groceryItems.createAlias('grocery_lines__item_id__grocery_items__id');
+
+  $$GroceryItemsTableProcessedTableManager get itemId {
+    final $_column = $_itemColumn<int>('item_id')!;
+
+    final manager = $$GroceryItemsTableTableManager(
+      $_db,
+      $_db.groceryItems,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_itemIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$ExpensesTable, List<Expense>> _expensesRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.expenses,
+    aliasName: 'grocery_lines__id__expenses__grocery_line_id',
+  );
+
+  $$ExpensesTableProcessedTableManager get expensesRefs {
+    final manager = $$ExpensesTableTableManager(
+      $_db,
+      $_db.expenses,
+    ).filter((f) => f.groceryLineId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_expensesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$GroceryLinesTableFilterComposer
+    extends Composer<_$AppDatabase, $GroceryLinesTable> {
+  $$GroceryLinesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get qty => $composableBuilder(
+    column: $table.qty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get unit => $composableBuilder(
+    column: $table.unit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get estUnitPrice => $composableBuilder(
+    column: $table.estUnitPrice,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get actualPaid => $composableBuilder(
+    column: $table.actualPaid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get bought => $composableBuilder(
+    column: $table.bought,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get store => $composableBuilder(
+    column: $table.store,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$GroceryListsTableFilterComposer get listId {
+    final $$GroceryListsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.listId,
+      referencedTable: $db.groceryLists,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GroceryListsTableFilterComposer(
+            $db: $db,
+            $table: $db.groceryLists,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$GroceryItemsTableFilterComposer get itemId {
+    final $$GroceryItemsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.itemId,
+      referencedTable: $db.groceryItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GroceryItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.groceryItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> expensesRefs(
+    Expression<bool> Function($$ExpensesTableFilterComposer f) f,
+  ) {
+    final $$ExpensesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.expenses,
+      getReferencedColumn: (t) => t.groceryLineId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ExpensesTableFilterComposer(
+            $db: $db,
+            $table: $db.expenses,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$GroceryLinesTableOrderingComposer
+    extends Composer<_$AppDatabase, $GroceryLinesTable> {
+  $$GroceryLinesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get qty => $composableBuilder(
+    column: $table.qty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get unit => $composableBuilder(
+    column: $table.unit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get estUnitPrice => $composableBuilder(
+    column: $table.estUnitPrice,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get actualPaid => $composableBuilder(
+    column: $table.actualPaid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get bought => $composableBuilder(
+    column: $table.bought,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get store => $composableBuilder(
+    column: $table.store,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$GroceryListsTableOrderingComposer get listId {
+    final $$GroceryListsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.listId,
+      referencedTable: $db.groceryLists,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GroceryListsTableOrderingComposer(
+            $db: $db,
+            $table: $db.groceryLists,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$GroceryItemsTableOrderingComposer get itemId {
+    final $$GroceryItemsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.itemId,
+      referencedTable: $db.groceryItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GroceryItemsTableOrderingComposer(
+            $db: $db,
+            $table: $db.groceryItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$GroceryLinesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $GroceryLinesTable> {
+  $$GroceryLinesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<double> get qty =>
+      $composableBuilder(column: $table.qty, builder: (column) => column);
+
+  GeneratedColumn<String> get unit =>
+      $composableBuilder(column: $table.unit, builder: (column) => column);
+
+  GeneratedColumn<int> get estUnitPrice => $composableBuilder(
+    column: $table.estUnitPrice,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get actualPaid => $composableBuilder(
+    column: $table.actualPaid,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get bought =>
+      $composableBuilder(column: $table.bought, builder: (column) => column);
+
+  GeneratedColumn<String> get store =>
+      $composableBuilder(column: $table.store, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  $$GroceryListsTableAnnotationComposer get listId {
+    final $$GroceryListsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.listId,
+      referencedTable: $db.groceryLists,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GroceryListsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.groceryLists,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$GroceryItemsTableAnnotationComposer get itemId {
+    final $$GroceryItemsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.itemId,
+      referencedTable: $db.groceryItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GroceryItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.groceryItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> expensesRefs<T extends Object>(
+    Expression<T> Function($$ExpensesTableAnnotationComposer a) f,
+  ) {
+    final $$ExpensesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.expenses,
+      getReferencedColumn: (t) => t.groceryLineId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ExpensesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.expenses,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$GroceryLinesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $GroceryLinesTable,
+          GroceryLine,
+          $$GroceryLinesTableFilterComposer,
+          $$GroceryLinesTableOrderingComposer,
+          $$GroceryLinesTableAnnotationComposer,
+          $$GroceryLinesTableCreateCompanionBuilder,
+          $$GroceryLinesTableUpdateCompanionBuilder,
+          (GroceryLine, $$GroceryLinesTableReferences),
+          GroceryLine,
+          PrefetchHooks Function({bool listId, bool itemId, bool expensesRefs})
+        > {
+  $$GroceryLinesTableTableManager(_$AppDatabase db, $GroceryLinesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$GroceryLinesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$GroceryLinesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$GroceryLinesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> listId = const Value.absent(),
+                Value<int> itemId = const Value.absent(),
+                Value<double> qty = const Value.absent(),
+                Value<String> unit = const Value.absent(),
+                Value<int> estUnitPrice = const Value.absent(),
+                Value<int?> actualPaid = const Value.absent(),
+                Value<bool> bought = const Value.absent(),
+                Value<String?> store = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+              }) => GroceryLinesCompanion(
+                id: id,
+                listId: listId,
+                itemId: itemId,
+                qty: qty,
+                unit: unit,
+                estUnitPrice: estUnitPrice,
+                actualPaid: actualPaid,
+                bought: bought,
+                store: store,
+                notes: notes,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int listId,
+                required int itemId,
+                Value<double> qty = const Value.absent(),
+                Value<String> unit = const Value.absent(),
+                Value<int> estUnitPrice = const Value.absent(),
+                Value<int?> actualPaid = const Value.absent(),
+                Value<bool> bought = const Value.absent(),
+                Value<String?> store = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+              }) => GroceryLinesCompanion.insert(
+                id: id,
+                listId: listId,
+                itemId: itemId,
+                qty: qty,
+                unit: unit,
+                estUnitPrice: estUnitPrice,
+                actualPaid: actualPaid,
+                bought: bought,
+                store: store,
+                notes: notes,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$GroceryLinesTable, GroceryLine>(table),
+                  $$GroceryLinesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({listId = false, itemId = false, expensesRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [if (expensesRefs) db.expenses],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (listId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.listId,
+                            referencedTable: $$GroceryLinesTableReferences
+                                ._listIdTable(db),
+                            referencedColumn: $$GroceryLinesTableReferences
+                                ._listIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (itemId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.itemId,
+                            referencedTable: $$GroceryLinesTableReferences
+                                ._itemIdTable(db),
+                            referencedColumn: $$GroceryLinesTableReferences
+                                ._itemIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (expensesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          GroceryLine,
+                          $GroceryLinesTable,
+                          Expense,
+                          $ExpensesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$GroceryLinesTableReferences
+                              ._expensesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$GroceryLinesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).expensesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'grocery_line_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$GroceryLinesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $GroceryLinesTable,
+      GroceryLine,
+      $$GroceryLinesTableFilterComposer,
+      $$GroceryLinesTableOrderingComposer,
+      $$GroceryLinesTableAnnotationComposer,
+      $$GroceryLinesTableCreateCompanionBuilder,
+      $$GroceryLinesTableUpdateCompanionBuilder,
+      (GroceryLine, $$GroceryLinesTableReferences),
+      GroceryLine,
+      PrefetchHooks Function({bool listId, bool itemId, bool expensesRefs})
+    >;
+typedef $$ExpensesTableCreateCompanionBuilder = ExpensesCompanion Function({
+  Value<int> id,
+  required String title,
+  required int categoryId,
+  required int amount,
+  required DateTime date,
+  Value<String?> note,
+  Value<int?> billId,
+  Value<int?> groceryLineId,
+  Value<DateTime> createdAt,
+});
+typedef $$ExpensesTableUpdateCompanionBuilder = ExpensesCompanion Function({
+  Value<int> id,
+  Value<String> title,
+  Value<int> categoryId,
+  Value<int> amount,
+  Value<DateTime> date,
+  Value<String?> note,
+  Value<int?> billId,
+  Value<int?> groceryLineId,
+  Value<DateTime> createdAt,
+});
+
+final class $$ExpensesTableReferences
+    extends BaseReferences<_$AppDatabase, $ExpensesTable, Expense> {
+  $$ExpensesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $CategoriesTable _categoryIdTable(_$AppDatabase db) =>
+      db.categories.createAlias('expenses__category_id__categories__id');
+
+  $$CategoriesTableProcessedTableManager get categoryId {
+    final $_column = $_itemColumn<int>('category_id')!;
+
+    final manager = $$CategoriesTableTableManager(
+      $_db,
+      $_db.categories,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_categoryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $BillsTable _billIdTable(_$AppDatabase db) =>
+      db.bills.createAlias('expenses__bill_id__bills__id');
+
+  $$BillsTableProcessedTableManager? get billId {
+    final $_column = $_itemColumn<int>('bill_id');
+    if ($_column == null) return null;
+    final manager = $$BillsTableTableManager(
+      $_db,
+      $_db.bills,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_billIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $GroceryLinesTable _groceryLineIdTable(_$AppDatabase db) => db
+      .groceryLines
+      .createAlias('expenses__grocery_line_id__grocery_lines__id');
+
+  $$GroceryLinesTableProcessedTableManager? get groceryLineId {
+    final $_column = $_itemColumn<int>('grocery_line_id');
+    if ($_column == null) return null;
+    final manager = $$GroceryLinesTableTableManager(
+      $_db,
+      $_db.groceryLines,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_groceryLineIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ExpensesTableFilterComposer
+    extends Composer<_$AppDatabase, $ExpensesTable> {
+  $$ExpensesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$CategoriesTableFilterComposer get categoryId {
+    final $$CategoriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoryId,
+      referencedTable: $db.categories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CategoriesTableFilterComposer(
+            $db: $db,
+            $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$BillsTableFilterComposer get billId {
+    final $$BillsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.billId,
+      referencedTable: $db.bills,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BillsTableFilterComposer(
+            $db: $db,
+            $table: $db.bills,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$GroceryLinesTableFilterComposer get groceryLineId {
+    final $$GroceryLinesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.groceryLineId,
+      referencedTable: $db.groceryLines,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GroceryLinesTableFilterComposer(
+            $db: $db,
+            $table: $db.groceryLines,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ExpensesTableOrderingComposer
+    extends Composer<_$AppDatabase, $ExpensesTable> {
+  $$ExpensesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$CategoriesTableOrderingComposer get categoryId {
+    final $$CategoriesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoryId,
+      referencedTable: $db.categories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CategoriesTableOrderingComposer(
+            $db: $db,
+            $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$BillsTableOrderingComposer get billId {
+    final $$BillsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.billId,
+      referencedTable: $db.bills,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BillsTableOrderingComposer(
+            $db: $db,
+            $table: $db.bills,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$GroceryLinesTableOrderingComposer get groceryLineId {
+    final $$GroceryLinesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.groceryLineId,
+      referencedTable: $db.groceryLines,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GroceryLinesTableOrderingComposer(
+            $db: $db,
+            $table: $db.groceryLines,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ExpensesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ExpensesTable> {
+  $$ExpensesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$CategoriesTableAnnotationComposer get categoryId {
+    final $$CategoriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoryId,
+      referencedTable: $db.categories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CategoriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$BillsTableAnnotationComposer get billId {
+    final $$BillsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.billId,
+      referencedTable: $db.bills,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BillsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.bills,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$GroceryLinesTableAnnotationComposer get groceryLineId {
+    final $$GroceryLinesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.groceryLineId,
+      referencedTable: $db.groceryLines,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GroceryLinesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.groceryLines,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ExpensesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ExpensesTable,
+          Expense,
+          $$ExpensesTableFilterComposer,
+          $$ExpensesTableOrderingComposer,
+          $$ExpensesTableAnnotationComposer,
+          $$ExpensesTableCreateCompanionBuilder,
+          $$ExpensesTableUpdateCompanionBuilder,
+          (Expense, $$ExpensesTableReferences),
+          Expense,
+          PrefetchHooks Function({
+            bool categoryId,
+            bool billId,
+            bool groceryLineId,
+          })
+        > {
+  $$ExpensesTableTableManager(_$AppDatabase db, $ExpensesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ExpensesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ExpensesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ExpensesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<int> categoryId = const Value.absent(),
+                Value<int> amount = const Value.absent(),
+                Value<DateTime> date = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<int?> billId = const Value.absent(),
+                Value<int?> groceryLineId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => ExpensesCompanion(
+                id: id,
+                title: title,
+                categoryId: categoryId,
+                amount: amount,
+                date: date,
+                note: note,
+                billId: billId,
+                groceryLineId: groceryLineId,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String title,
+                required int categoryId,
+                required int amount,
+                required DateTime date,
+                Value<String?> note = const Value.absent(),
+                Value<int?> billId = const Value.absent(),
+                Value<int?> groceryLineId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => ExpensesCompanion.insert(
+                id: id,
+                title: title,
+                categoryId: categoryId,
+                amount: amount,
+                date: date,
+                note: note,
+                billId: billId,
+                groceryLineId: groceryLineId,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ExpensesTable, Expense>(table),
+                  $$ExpensesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({categoryId = false, billId = false, groceryLineId = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (categoryId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.categoryId,
+                            referencedTable: $$ExpensesTableReferences
+                                ._categoryIdTable(db),
+                            referencedColumn: $$ExpensesTableReferences
+                                ._categoryIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (billId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.billId,
+                            referencedTable: $$ExpensesTableReferences
+                                ._billIdTable(db),
+                            referencedColumn: $$ExpensesTableReferences
+                                ._billIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (groceryLineId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.groceryLineId,
+                            referencedTable: $$ExpensesTableReferences
+                                ._groceryLineIdTable(db),
+                            referencedColumn: $$ExpensesTableReferences
+                                ._groceryLineIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$ExpensesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ExpensesTable,
+      Expense,
+      $$ExpensesTableFilterComposer,
+      $$ExpensesTableOrderingComposer,
+      $$ExpensesTableAnnotationComposer,
+      $$ExpensesTableCreateCompanionBuilder,
+      $$ExpensesTableUpdateCompanionBuilder,
+      (Expense, $$ExpensesTableReferences),
+      Expense,
+      PrefetchHooks Function({bool categoryId, bool billId, bool groceryLineId})
     >;
 typedef $$GroceryPricesTableCreateCompanionBuilder =
     GroceryPricesCompanion Function({
@@ -6622,775 +7667,6 @@ typedef $$GroceryPricesTableProcessedTableManager =
       (GroceryPrice, $$GroceryPricesTableReferences),
       GroceryPrice,
       PrefetchHooks Function({bool itemId})
-    >;
-typedef $$GroceryListsTableCreateCompanionBuilder =
-    GroceryListsCompanion Function({
-      Value<int> id,
-      required int year,
-      required int month,
-      Value<DateTime> createdAt,
-    });
-typedef $$GroceryListsTableUpdateCompanionBuilder =
-    GroceryListsCompanion Function({
-      Value<int> id,
-      Value<int> year,
-      Value<int> month,
-      Value<DateTime> createdAt,
-    });
-
-final class $$GroceryListsTableReferences
-    extends BaseReferences<_$AppDatabase, $GroceryListsTable, GroceryList> {
-  $$GroceryListsTableReferences(super.$_db, super.$_table, super.$_typedResult);
-
-  static MultiTypedResultKey<$GroceryLinesTable, List<GroceryLine>>
-  _groceryLinesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.groceryLines,
-    aliasName: 'grocery_lists__id__grocery_lines__list_id',
-  );
-
-  $$GroceryLinesTableProcessedTableManager get groceryLinesRefs {
-    final manager = $$GroceryLinesTableTableManager(
-      $_db,
-      $_db.groceryLines,
-    ).filter((f) => f.listId.id.sqlEquals($_itemColumn<int>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_groceryLinesRefsTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-}
-
-class $$GroceryListsTableFilterComposer
-    extends Composer<_$AppDatabase, $GroceryListsTable> {
-  $$GroceryListsTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<int> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get year => $composableBuilder(
-    column: $table.year,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get month => $composableBuilder(
-    column: $table.month,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get createdAt => $composableBuilder(
-    column: $table.createdAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  Expression<bool> groceryLinesRefs(
-    Expression<bool> Function($$GroceryLinesTableFilterComposer f) f,
-  ) {
-    final $$GroceryLinesTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.groceryLines,
-      getReferencedColumn: (t) => t.listId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$GroceryLinesTableFilterComposer(
-            $db: $db,
-            $table: $db.groceryLines,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-}
-
-class $$GroceryListsTableOrderingComposer
-    extends Composer<_$AppDatabase, $GroceryListsTable> {
-  $$GroceryListsTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<int> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get year => $composableBuilder(
-    column: $table.year,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get month => $composableBuilder(
-    column: $table.month,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
-    column: $table.createdAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-}
-
-class $$GroceryListsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $GroceryListsTable> {
-  $$GroceryListsTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<int> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<int> get year =>
-      $composableBuilder(column: $table.year, builder: (column) => column);
-
-  GeneratedColumn<int> get month =>
-      $composableBuilder(column: $table.month, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get createdAt =>
-      $composableBuilder(column: $table.createdAt, builder: (column) => column);
-
-  Expression<T> groceryLinesRefs<T extends Object>(
-    Expression<T> Function($$GroceryLinesTableAnnotationComposer a) f,
-  ) {
-    final $$GroceryLinesTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.groceryLines,
-      getReferencedColumn: (t) => t.listId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$GroceryLinesTableAnnotationComposer(
-            $db: $db,
-            $table: $db.groceryLines,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-}
-
-class $$GroceryListsTableTableManager
-    extends
-        RootTableManager<
-          _$AppDatabase,
-          $GroceryListsTable,
-          GroceryList,
-          $$GroceryListsTableFilterComposer,
-          $$GroceryListsTableOrderingComposer,
-          $$GroceryListsTableAnnotationComposer,
-          $$GroceryListsTableCreateCompanionBuilder,
-          $$GroceryListsTableUpdateCompanionBuilder,
-          (GroceryList, $$GroceryListsTableReferences),
-          GroceryList,
-          PrefetchHooks Function({bool groceryLinesRefs})
-        > {
-  $$GroceryListsTableTableManager(_$AppDatabase db, $GroceryListsTable table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$GroceryListsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$GroceryListsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$GroceryListsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                Value<int> year = const Value.absent(),
-                Value<int> month = const Value.absent(),
-                Value<DateTime> createdAt = const Value.absent(),
-              }) => GroceryListsCompanion(
-                id: id,
-                year: year,
-                month: month,
-                createdAt: createdAt,
-              ),
-          createCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                required int year,
-                required int month,
-                Value<DateTime> createdAt = const Value.absent(),
-              }) => GroceryListsCompanion.insert(
-                id: id,
-                year: year,
-                month: month,
-                createdAt: createdAt,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$GroceryListsTable, GroceryList>(table),
-                  $$GroceryListsTableReferences(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: ({groceryLinesRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (groceryLinesRefs) db.groceryLines],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (groceryLinesRefs)
-                    await $_getPrefetchedDataByColumns<
-                      GroceryList,
-                      $GroceryListsTable,
-                      GroceryLine,
-                      $GroceryLinesTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$GroceryListsTableReferences
-                          ._groceryLinesRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$GroceryListsTableReferences(
-                            db,
-                            table,
-                            p0,
-                          ).groceryLinesRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'list_id',
-                      typedResults: items,
-                    ),
-                ];
-              },
-            );
-          },
-        ),
-      );
-}
-
-typedef $$GroceryListsTableProcessedTableManager =
-    ProcessedTableManager<
-      _$AppDatabase,
-      $GroceryListsTable,
-      GroceryList,
-      $$GroceryListsTableFilterComposer,
-      $$GroceryListsTableOrderingComposer,
-      $$GroceryListsTableAnnotationComposer,
-      $$GroceryListsTableCreateCompanionBuilder,
-      $$GroceryListsTableUpdateCompanionBuilder,
-      (GroceryList, $$GroceryListsTableReferences),
-      GroceryList,
-      PrefetchHooks Function({bool groceryLinesRefs})
-    >;
-typedef $$GroceryLinesTableCreateCompanionBuilder =
-    GroceryLinesCompanion Function({
-      Value<int> id,
-      required int listId,
-      required int itemId,
-      Value<double> qty,
-      Value<String> unit,
-      Value<int> estUnitPrice,
-      Value<int?> actualPaid,
-      Value<bool> bought,
-      Value<String?> store,
-      Value<String?> notes,
-    });
-typedef $$GroceryLinesTableUpdateCompanionBuilder =
-    GroceryLinesCompanion Function({
-      Value<int> id,
-      Value<int> listId,
-      Value<int> itemId,
-      Value<double> qty,
-      Value<String> unit,
-      Value<int> estUnitPrice,
-      Value<int?> actualPaid,
-      Value<bool> bought,
-      Value<String?> store,
-      Value<String?> notes,
-    });
-
-final class $$GroceryLinesTableReferences
-    extends BaseReferences<_$AppDatabase, $GroceryLinesTable, GroceryLine> {
-  $$GroceryLinesTableReferences(super.$_db, super.$_table, super.$_typedResult);
-
-  static $GroceryListsTable _listIdTable(_$AppDatabase db) =>
-      db.groceryLists.createAlias('grocery_lines__list_id__grocery_lists__id');
-
-  $$GroceryListsTableProcessedTableManager get listId {
-    final $_column = $_itemColumn<int>('list_id')!;
-
-    final manager = $$GroceryListsTableTableManager(
-      $_db,
-      $_db.groceryLists,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_listIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: [item]),
-    );
-  }
-
-  static $GroceryItemsTable _itemIdTable(_$AppDatabase db) =>
-      db.groceryItems.createAlias('grocery_lines__item_id__grocery_items__id');
-
-  $$GroceryItemsTableProcessedTableManager get itemId {
-    final $_column = $_itemColumn<int>('item_id')!;
-
-    final manager = $$GroceryItemsTableTableManager(
-      $_db,
-      $_db.groceryItems,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_itemIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: [item]),
-    );
-  }
-}
-
-class $$GroceryLinesTableFilterComposer
-    extends Composer<_$AppDatabase, $GroceryLinesTable> {
-  $$GroceryLinesTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<int> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<double> get qty => $composableBuilder(
-    column: $table.qty,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get unit => $composableBuilder(
-    column: $table.unit,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get estUnitPrice => $composableBuilder(
-    column: $table.estUnitPrice,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get actualPaid => $composableBuilder(
-    column: $table.actualPaid,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<bool> get bought => $composableBuilder(
-    column: $table.bought,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get store => $composableBuilder(
-    column: $table.store,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get notes => $composableBuilder(
-    column: $table.notes,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  $$GroceryListsTableFilterComposer get listId {
-    final $$GroceryListsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.listId,
-      referencedTable: $db.groceryLists,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$GroceryListsTableFilterComposer(
-            $db: $db,
-            $table: $db.groceryLists,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-
-  $$GroceryItemsTableFilterComposer get itemId {
-    final $$GroceryItemsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.itemId,
-      referencedTable: $db.groceryItems,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$GroceryItemsTableFilterComposer(
-            $db: $db,
-            $table: $db.groceryItems,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$GroceryLinesTableOrderingComposer
-    extends Composer<_$AppDatabase, $GroceryLinesTable> {
-  $$GroceryLinesTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<int> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<double> get qty => $composableBuilder(
-    column: $table.qty,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get unit => $composableBuilder(
-    column: $table.unit,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get estUnitPrice => $composableBuilder(
-    column: $table.estUnitPrice,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get actualPaid => $composableBuilder(
-    column: $table.actualPaid,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<bool> get bought => $composableBuilder(
-    column: $table.bought,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get store => $composableBuilder(
-    column: $table.store,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get notes => $composableBuilder(
-    column: $table.notes,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  $$GroceryListsTableOrderingComposer get listId {
-    final $$GroceryListsTableOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.listId,
-      referencedTable: $db.groceryLists,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$GroceryListsTableOrderingComposer(
-            $db: $db,
-            $table: $db.groceryLists,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-
-  $$GroceryItemsTableOrderingComposer get itemId {
-    final $$GroceryItemsTableOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.itemId,
-      referencedTable: $db.groceryItems,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$GroceryItemsTableOrderingComposer(
-            $db: $db,
-            $table: $db.groceryItems,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$GroceryLinesTableAnnotationComposer
-    extends Composer<_$AppDatabase, $GroceryLinesTable> {
-  $$GroceryLinesTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<int> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<double> get qty =>
-      $composableBuilder(column: $table.qty, builder: (column) => column);
-
-  GeneratedColumn<String> get unit =>
-      $composableBuilder(column: $table.unit, builder: (column) => column);
-
-  GeneratedColumn<int> get estUnitPrice => $composableBuilder(
-    column: $table.estUnitPrice,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get actualPaid => $composableBuilder(
-    column: $table.actualPaid,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<bool> get bought =>
-      $composableBuilder(column: $table.bought, builder: (column) => column);
-
-  GeneratedColumn<String> get store =>
-      $composableBuilder(column: $table.store, builder: (column) => column);
-
-  GeneratedColumn<String> get notes =>
-      $composableBuilder(column: $table.notes, builder: (column) => column);
-
-  $$GroceryListsTableAnnotationComposer get listId {
-    final $$GroceryListsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.listId,
-      referencedTable: $db.groceryLists,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$GroceryListsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.groceryLists,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-
-  $$GroceryItemsTableAnnotationComposer get itemId {
-    final $$GroceryItemsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.itemId,
-      referencedTable: $db.groceryItems,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$GroceryItemsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.groceryItems,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$GroceryLinesTableTableManager
-    extends
-        RootTableManager<
-          _$AppDatabase,
-          $GroceryLinesTable,
-          GroceryLine,
-          $$GroceryLinesTableFilterComposer,
-          $$GroceryLinesTableOrderingComposer,
-          $$GroceryLinesTableAnnotationComposer,
-          $$GroceryLinesTableCreateCompanionBuilder,
-          $$GroceryLinesTableUpdateCompanionBuilder,
-          (GroceryLine, $$GroceryLinesTableReferences),
-          GroceryLine,
-          PrefetchHooks Function({bool listId, bool itemId})
-        > {
-  $$GroceryLinesTableTableManager(_$AppDatabase db, $GroceryLinesTable table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$GroceryLinesTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$GroceryLinesTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$GroceryLinesTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                Value<int> listId = const Value.absent(),
-                Value<int> itemId = const Value.absent(),
-                Value<double> qty = const Value.absent(),
-                Value<String> unit = const Value.absent(),
-                Value<int> estUnitPrice = const Value.absent(),
-                Value<int?> actualPaid = const Value.absent(),
-                Value<bool> bought = const Value.absent(),
-                Value<String?> store = const Value.absent(),
-                Value<String?> notes = const Value.absent(),
-              }) => GroceryLinesCompanion(
-                id: id,
-                listId: listId,
-                itemId: itemId,
-                qty: qty,
-                unit: unit,
-                estUnitPrice: estUnitPrice,
-                actualPaid: actualPaid,
-                bought: bought,
-                store: store,
-                notes: notes,
-              ),
-          createCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                required int listId,
-                required int itemId,
-                Value<double> qty = const Value.absent(),
-                Value<String> unit = const Value.absent(),
-                Value<int> estUnitPrice = const Value.absent(),
-                Value<int?> actualPaid = const Value.absent(),
-                Value<bool> bought = const Value.absent(),
-                Value<String?> store = const Value.absent(),
-                Value<String?> notes = const Value.absent(),
-              }) => GroceryLinesCompanion.insert(
-                id: id,
-                listId: listId,
-                itemId: itemId,
-                qty: qty,
-                unit: unit,
-                estUnitPrice: estUnitPrice,
-                actualPaid: actualPaid,
-                bought: bought,
-                store: store,
-                notes: notes,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$GroceryLinesTable, GroceryLine>(table),
-                  $$GroceryLinesTableReferences(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: ({listId = false, itemId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (listId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.listId,
-                        referencedTable: $$GroceryLinesTableReferences
-                            ._listIdTable(db),
-                        referencedColumn: $$GroceryLinesTableReferences
-                            ._listIdTable(db)
-                            .id,
-                      ) as T;
-                    }
-                    if (itemId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.itemId,
-                        referencedTable: $$GroceryLinesTableReferences
-                            ._itemIdTable(db),
-                        referencedColumn: $$GroceryLinesTableReferences
-                            ._itemIdTable(db)
-                            .id,
-                      ) as T;
-                    }
-
-                    return state;
-                  },
-              getPrefetchedDataCallback: (items) async {
-                return [];
-              },
-            );
-          },
-        ),
-      );
-}
-
-typedef $$GroceryLinesTableProcessedTableManager =
-    ProcessedTableManager<
-      _$AppDatabase,
-      $GroceryLinesTable,
-      GroceryLine,
-      $$GroceryLinesTableFilterComposer,
-      $$GroceryLinesTableOrderingComposer,
-      $$GroceryLinesTableAnnotationComposer,
-      $$GroceryLinesTableCreateCompanionBuilder,
-      $$GroceryLinesTableUpdateCompanionBuilder,
-      (GroceryLine, $$GroceryLinesTableReferences),
-      GroceryLine,
-      PrefetchHooks Function({bool listId, bool itemId})
     >;
 typedef $$BudgetsTableCreateCompanionBuilder = BudgetsCompanion Function({
   Value<int> id,
@@ -7723,18 +7999,18 @@ class $AppDatabaseManager {
       $$CategoriesTableTableManager(_db, _db.categories);
   $$BillsTableTableManager get bills =>
       $$BillsTableTableManager(_db, _db.bills);
-  $$ExpensesTableTableManager get expenses =>
-      $$ExpensesTableTableManager(_db, _db.expenses);
+  $$GroceryListsTableTableManager get groceryLists =>
+      $$GroceryListsTableTableManager(_db, _db.groceryLists);
   $$GroceryCategoriesTableTableManager get groceryCategories =>
       $$GroceryCategoriesTableTableManager(_db, _db.groceryCategories);
   $$GroceryItemsTableTableManager get groceryItems =>
       $$GroceryItemsTableTableManager(_db, _db.groceryItems);
-  $$GroceryPricesTableTableManager get groceryPrices =>
-      $$GroceryPricesTableTableManager(_db, _db.groceryPrices);
-  $$GroceryListsTableTableManager get groceryLists =>
-      $$GroceryListsTableTableManager(_db, _db.groceryLists);
   $$GroceryLinesTableTableManager get groceryLines =>
       $$GroceryLinesTableTableManager(_db, _db.groceryLines);
+  $$ExpensesTableTableManager get expenses =>
+      $$ExpensesTableTableManager(_db, _db.expenses);
+  $$GroceryPricesTableTableManager get groceryPrices =>
+      $$GroceryPricesTableTableManager(_db, _db.groceryPrices);
   $$BudgetsTableTableManager get budgets =>
       $$BudgetsTableTableManager(_db, _db.budgets);
   $$AppSettingsTableTableManager get appSettings =>

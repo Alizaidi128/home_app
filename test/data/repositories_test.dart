@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:home_app/data/db/database.dart';
 import 'package:home_app/data/db/month.dart';
@@ -491,6 +492,153 @@ void main() {
       await grocery.deleteLine(id);
       expect(await grocery.watchLines(list.id).first, isEmpty);
       expect(await grocery.searchItems('onion'), hasLength(1));
+    });
+  });
+
+  group('groceries in spending', () {
+    late GroceryRepository g;
+    late int listId, onion, milk, lineA, lineB;
+
+    Future<List<Expense>> mirrored() =>
+        (db.select(db.expenses)
+              ..where((e) => e.groceryLineId.isNotNull())
+              ..orderBy([(e) => OrderingTerm.asc(e.id)]))
+            .get();
+
+    setUp(() async {
+      g = GroceryRepository(db, clock: () => DateTime(2026, 12, 10, 15, 30));
+      final veg = await g.findOrCreateCategory('Vegetables');
+      onion = (await g.findOrCreateItem(name: 'Onion', categoryId: veg)).id;
+      milk = (await g.findOrCreateItem(name: 'Milk', categoryId: veg)).id;
+      listId = (await g.getOrCreateList(const Month(2026, 12))).id;
+      lineA = await g.addLine(
+        listId: listId,
+        itemId: onion,
+        qty: 2,
+        unit: 'kg',
+        estUnitPrice: 200,
+      );
+      lineB = await g.addLine(
+        listId: listId,
+        itemId: milk,
+        qty: 1,
+        unit: 'L',
+        estUnitPrice: 250,
+      );
+    });
+
+    test('ticking adds a Groceries expense and unticking removes it', () async {
+      await g.setBought(lineA, true);
+      var rows = await mirrored();
+      expect(rows, hasLength(1));
+      expect(rows.single.title, 'Onion');
+      expect(rows.single.amount, 400); // 2 x 200, the estimate
+      expect(rows.single.categoryId, food);
+      expect(rows.single.date, DateTime(2026, 12, 10));
+      expect(await expenses.watchMonthTotal(const Month(2026, 12)).first, 400);
+
+      await g.setBought(lineA, false);
+      expect(await mirrored(), isEmpty);
+      expect(await expenses.watchMonthTotal(const Month(2026, 12)).first, 0);
+    });
+
+    test('the amount follows what was actually paid', () async {
+      await g.setBought(lineA, true, actualPaid: 380);
+      expect((await mirrored()).single.amount, 380);
+      await g.setActualPaid(lineA, 420);
+      expect((await mirrored()).single.amount, 420);
+      await g.editLine(lineA, qty: 3, unit: 'kg', estUnitPrice: 200);
+      expect((await mirrored()).single.amount, 420); // actual still wins
+      await g.setActualPaid(lineA, null);
+      expect((await mirrored()).single.amount, 600); // back to the estimate
+    });
+
+    test(
+      'a priced-at-zero line adds nothing, and a later price does',
+      () async {
+        final free = await g.addLine(
+          listId: listId,
+          itemId: (await g.findOrCreateItem(
+            name: 'Water',
+            categoryId: (await g.findOrCreateCategory('Vegetables')),
+          )).id,
+          qty: 1,
+          estUnitPrice: 0,
+        );
+        await g.setBought(free, true);
+        expect(await mirrored(), isEmpty);
+        await g.setActualPaid(free, 90);
+        expect((await mirrored()).single.amount, 90);
+      },
+    );
+
+    test('check all and uncheck all mirror every line, once each', () async {
+      await g.setBought(lineA, true);
+      await g.setAllBought(listId, true);
+      expect(await mirrored(), hasLength(2)); // no duplicate for lineA
+      expect((await mirrored()).map((e) => e.amount), [400, 250]);
+      await g.setAllBought(listId, false);
+      expect(await mirrored(), isEmpty);
+      expect(
+        (await g.watchLines(listId).first).every((l) => !l.line.bought),
+        isTrue,
+      );
+    });
+
+    test('removing a ticked line removes its expense', () async {
+      await g.setBought(lineB, true);
+      await g.deleteLine(lineB);
+      expect(await mirrored(), isEmpty);
+    });
+
+    test('a category or date changed in Spending is kept', () async {
+      await g.setBought(lineA, true);
+      final e = (await mirrored()).single;
+      await expenses.edit(
+        e.id,
+        title: e.title,
+        categoryId: rent,
+        amount: e.amount,
+        date: DateTime(2026, 12, 3),
+      );
+      await g.setActualPaid(lineA, 450);
+      final after = (await mirrored()).single;
+      expect(after.amount, 450);
+      expect(after.categoryId, rent);
+      expect(after.date, DateTime(2026, 12, 3));
+    });
+
+    test('a list for another month lands inside that month', () async {
+      final nov = (await g.getOrCreateList(const Month(2026, 11))).id;
+      final past = await g.addLine(
+        listId: nov,
+        itemId: onion,
+        qty: 1,
+        estUnitPrice: 100,
+      );
+      final jan = (await g.getOrCreateList(const Month(2027, 1))).id;
+      final future = await g.addLine(
+        listId: jan,
+        itemId: onion,
+        qty: 1,
+        estUnitPrice: 100,
+      );
+      await g.setBought(past, true);
+      await g.setBought(future, true);
+      expect((await mirrored()).map((e) => e.date), [
+        DateTime(2026, 11, 30),
+        DateTime(2027, 1, 1),
+      ]);
+    });
+
+    test('syncAllBought catches up lines ticked before the upgrade', () async {
+      // Tick the line behind the repository's back, as an old database had it.
+      await (db.update(db.groceryLines)..where((l) => l.id.equals(lineA)))
+          .write(const GroceryLinesCompanion(bought: Value(true)));
+      expect(await mirrored(), isEmpty);
+      await g.syncAllBought();
+      await g.syncAllBought(); // twice changes nothing
+      expect((await mirrored()).single.amount, 400);
     });
   });
 

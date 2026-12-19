@@ -30,6 +30,7 @@ class HomeScreen extends ConsumerWidget {
     final setup = const SetupCard().reveal(context, 1);
     final hero = const _HeroCard().reveal(context, 2);
     final groceries = const _GroceryCard().reveal(context, 3);
+    final savings = const _SavingsCard().reveal(context, 3);
     final where = const _WhereItWent().reveal(context, 4);
     final due = const _DueSoon().reveal(context, 5);
     final recent = const _Recent().reveal(context, 6);
@@ -52,6 +53,8 @@ class HomeScreen extends ConsumerWidget {
                     const SizedBox(height: 20),
                     groceries,
                     const SizedBox(height: 20),
+                    savings,
+                    const SizedBox(height: 20),
                     where,
                   ],
                 ),
@@ -69,6 +72,8 @@ class HomeScreen extends ConsumerWidget {
           hero,
           const SizedBox(height: 16),
           groceries,
+          const SizedBox(height: 16),
+          savings,
           const SizedBox(height: 16),
           due,
           const SizedBox(height: 16),
@@ -367,7 +372,7 @@ class _HeroCard extends ConsumerWidget {
                   cumulative: cumulative,
                   daysInMonth: month.daysInMonth,
                   budget: hasBudget ? budget : null,
-                  height: 96,
+                  height: 156,
                 ),
               ],
               const SizedBox(height: 16),
@@ -554,6 +559,83 @@ class _GroceryCard extends ConsumerWidget {
               height: 8,
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+class _SavingsCard extends ConsumerWidget {
+  const _SavingsCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.palette;
+    final s = ref.watch(savingsProvider).value;
+    final cur = s?.current;
+    final finished = s?.finished.length ?? 0;
+
+    return AppCard(
+      onTap: () => context.push('/more/savings'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CategoryBadge(
+                icon: LucideIcons.piggyBank,
+                color: p.accent,
+                size: 38,
+              ),
+              const SizedBox(width: 12),
+              Expanded(child: Text('Savings', style: context.text.titleMedium)),
+              Icon(LucideIcons.chevronRight, size: 18, color: p.muted),
+            ],
+          ),
+          const SizedBox(height: 14),
+          if (s == null || s.months.isEmpty)
+            Text(
+              'Set a monthly budget to see how much you save each month.',
+              style: context.text.bodyMedium!.copyWith(color: p.muted),
+            )
+          else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        finished == 0
+                            ? 'No month finished yet'
+                            : pkr(s.finishedSaved),
+                        style: context.text.titleLarge!.copyWith(
+                          color: s.finishedSaved < 0 ? p.warnInk : p.accent,
+                        ),
+                      ),
+                      if (finished > 0)
+                        Text(
+                          'saved over $finished ${finished == 1 ? 'month' : 'months'}',
+                          style: context.text.bodySmall,
+                        ),
+                    ],
+                  ),
+                ),
+                if (cur != null) ...[
+                  const SizedBox(width: 12),
+                  Flexible(
+                    child: Text(
+                      cur.over
+                          ? 'Over by ${pkr(cur.saved.abs())} this month'
+                          : '${pkr(cur.saved)} left this month',
+                      textAlign: TextAlign.right,
+                      style: context.text.bodySmall,
+                    ),
+                  ),
+                ],
+              ],
+            ),
         ],
       ),
     );

@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../repositories/grocery_repository.dart';
 import '../starter_catalogue.dart';
 import 'schema_versions.dart';
 import 'tables.dart';
@@ -75,7 +76,7 @@ class AppDatabase extends _$AppDatabase {
   //   dart run drift_dev schema steps drift_schemas/ lib/data/db/schema_versions.dart
   // and add the step to onUpgrade below.
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -116,9 +117,16 @@ class AppDatabase extends _$AppDatabase {
           from2To3: (m, schema) async {
             await m.createTable(schema.appSettings);
           },
+          // Schema 4: a ticked grocery line is mirrored in Spending, so an
+          // expense can point at its line.
+          from3To4: (m, schema) async {
+            await m.addColumn(schema.expenses, schema.expenses.groceryLineId);
+          },
         ),
       );
       if (from < 2 && seedStarterCatalogue) await applyStarterCatalogue(this);
+      // Lines ticked before this change now show up in Spending too.
+      if (from < 4) await GroceryRepository(this).syncAllBought();
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');

@@ -247,6 +247,26 @@ class _Lines extends ConsumerWidget {
                   AppProgress(
                     value: t.lineCount == 0 ? 0 : t.boughtCount / t.lineCount,
                   ),
+                  const SizedBox(height: 6),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: () => ref
+                          .read(groceryRepositoryProvider)
+                          .setAllBought(listId, t.boughtCount < t.lineCount),
+                      icon: Icon(
+                        t.boughtCount < t.lineCount
+                            ? LucideIcons.checkCheck
+                            : LucideIcons.undo2,
+                        size: 18,
+                      ),
+                      label: Text(
+                        t.boughtCount < t.lineCount
+                            ? 'Check all'
+                            : 'Uncheck all',
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),

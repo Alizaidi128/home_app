@@ -1,5 +1,6 @@
 import 'dart:ui' show Size;
 
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/widgets.dart' show SizedBox;
 import 'package:go_router/go_router.dart';
@@ -189,8 +190,15 @@ class Harness {
       qty: 4,
       estUnitPrice: 250,
     );
-    await grocery.setBought(l1, true, actualPaid: 380);
-    await grocery.setBought(l3, true);
+    // Ticked straight in the table, so the sample Spending numbers stay as the
+    // tests expect them. Ticking through the app mirrors a line into Spending
+    // (covered by its own tests).
+    await (db.update(db.groceryLines)..where((l) => l.id.equals(l1))).write(
+      const GroceryLinesCompanion(bought: Value(true), actualPaid: Value(380)),
+    );
+    await (db.update(db.groceryLines)..where((l) => l.id.equals(l3))).write(
+      const GroceryLinesCompanion(bought: Value(true)),
+    );
   });
 
   /// Starts the whole app on [route].

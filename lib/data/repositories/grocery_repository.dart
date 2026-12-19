@@ -84,8 +84,10 @@ class GroceryTotals {
 }
 
 class GroceryRepository {
-  GroceryRepository(this._db);
+  GroceryRepository(this._db, {DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now;
   final AppDatabase _db;
+  final DateTime Function() _clock;
 
   // ---- groups and the item catalogue ----
 
@@ -260,42 +262,159 @@ class GroceryRepository {
   }) async {
     if (qty <= 0) throw ArgumentError('Quantity must be above zero');
     if (estUnitPrice < 0) throw ArgumentError('Price cannot be negative');
-    await (_db.update(
-      _db.groceryLines,
-    )..where((l) => l.id.equals(lineId))).write(
-      GroceryLinesCompanion(
-        qty: Value(qty),
-        unit: Value(unit.trim()),
-        estUnitPrice: Value(estUnitPrice),
-        store: Value(_blankToNull(store)),
-        notes: Value(_blankToNull(notes)),
-      ),
-    );
+    await _db.transaction(() async {
+      await (_db.update(
+        _db.groceryLines,
+      )..where((l) => l.id.equals(lineId))).write(
+        GroceryLinesCompanion(
+          qty: Value(qty),
+          unit: Value(unit.trim()),
+          estUnitPrice: Value(estUnitPrice),
+          store: Value(_blankToNull(store)),
+          notes: Value(_blankToNull(notes)),
+        ),
+      );
+      await _syncExpense(lineId);
+    });
   }
 
   /// Ticks or unticks a line, optionally recording what was actually paid.
-  /// The item's rate is never changed here: the screen offers to update it.
+  /// A ticked line is mirrored in Spending as a Groceries expense; unticking
+  /// removes it. The item's rate is never changed here: the screen offers to
+  /// update it.
   Future<void> setBought(int lineId, bool bought, {int? actualPaid}) =>
-      (_db.update(_db.groceryLines)..where((l) => l.id.equals(lineId))).write(
-        GroceryLinesCompanion(
-          bought: Value(bought),
-          actualPaid: actualPaid == null
-              ? const Value.absent()
-              : Value(actualPaid),
-        ),
-      );
+      _db.transaction(() async {
+        await (_db.update(
+          _db.groceryLines,
+        )..where((l) => l.id.equals(lineId))).write(
+          GroceryLinesCompanion(
+            bought: Value(bought),
+            actualPaid: actualPaid == null
+                ? const Value.absent()
+                : Value(actualPaid),
+          ),
+        );
+        await _syncExpense(lineId);
+      });
+
+  /// Ticks (or unticks) every line of a list in one go.
+  Future<void> setAllBought(int listId, bool bought) =>
+      _db.transaction(() async {
+        await (_db.update(_db.groceryLines)
+              ..where((l) => l.listId.equals(listId)))
+            .write(GroceryLinesCompanion(bought: Value(bought)));
+        final ids = await (_db.select(
+          _db.groceryLines,
+        )..where((l) => l.listId.equals(listId))).map((l) => l.id).get();
+        for (final id in ids) {
+          await _syncExpense(id);
+        }
+      });
 
   /// Sets or clears (null) the amount actually paid for a line.
   Future<void> setActualPaid(int lineId, int? actualPaid) {
     if (actualPaid != null && actualPaid < 0) {
       throw ArgumentError('Amount cannot be negative');
     }
-    return (_db.update(_db.groceryLines)..where((l) => l.id.equals(lineId)))
-        .write(GroceryLinesCompanion(actualPaid: Value(actualPaid)));
+    return _db.transaction(() async {
+      await (_db.update(_db.groceryLines)..where((l) => l.id.equals(lineId)))
+          .write(GroceryLinesCompanion(actualPaid: Value(actualPaid)));
+      await _syncExpense(lineId);
+    });
   }
 
-  Future<void> deleteLine(int lineId) =>
-      (_db.delete(_db.groceryLines)..where((l) => l.id.equals(lineId))).go();
+  Future<void> deleteLine(int lineId) => _db.transaction(() async {
+    await (_db.delete(
+      _db.expenses,
+    )..where((e) => e.groceryLineId.equals(lineId))).go();
+    await (_db.delete(
+      _db.groceryLines,
+    )..where((l) => l.id.equals(lineId))).go();
+  });
+
+  /// Makes Spending match every ticked line. Used once when upgrading a
+  /// database that was made before ticked lines counted as spending.
+  Future<void> syncAllBought() => _db.transaction(() async {
+    final ids = await (_db.select(
+      _db.groceryLines,
+    )..where((l) => l.bought.equals(true))).map((l) => l.id).get();
+    for (final id in ids) {
+      await _syncExpense(id);
+    }
+  });
+
+  /// Keeps the Spending row of one line in step with the line: present and
+  /// priced while ticked, gone otherwise. Run inside a transaction. A line
+  /// with nothing to price (no actual paid, no estimate) adds no expense.
+  /// Only the amount and title follow the line afterwards, so a category or
+  /// date changed in Spending is kept.
+  Future<void> _syncExpense(int lineId) async {
+    final line = await (_db.select(
+      _db.groceryLines,
+    )..where((l) => l.id.equals(lineId))).getSingleOrNull();
+    final existing = await (_db.select(
+      _db.expenses,
+    )..where((e) => e.groceryLineId.equals(lineId))).getSingleOrNull();
+    final amount = line == null || !line.bought
+        ? 0
+        : line.actualPaid ?? (line.qty * line.estUnitPrice).round();
+    if (line == null || amount <= 0) {
+      if (existing != null) {
+        await (_db.delete(
+          _db.expenses,
+        )..where((e) => e.id.equals(existing.id))).go();
+      }
+      return;
+    }
+    final item = await (_db.select(
+      _db.groceryItems,
+    )..where((i) => i.id.equals(line.itemId))).getSingle();
+    if (existing != null) {
+      await (_db.update(
+        _db.expenses,
+      )..where((e) => e.id.equals(existing.id))).write(
+        ExpensesCompanion(amount: Value(amount), title: Value(item.name)),
+      );
+      return;
+    }
+    final list = await (_db.select(
+      _db.groceryLists,
+    )..where((l) => l.id.equals(line.listId))).getSingle();
+    await _db
+        .into(_db.expenses)
+        .insert(
+          ExpensesCompanion.insert(
+            title: item.name,
+            categoryId: await _groceriesCategoryId(),
+            amount: amount,
+            date: _expenseDate(Month(list.year, list.month)),
+            groceryLineId: Value(lineId),
+          ),
+        );
+  }
+
+  /// The "Groceries" spending category, or the first one if it was renamed.
+  Future<int> _groceriesCategoryId() async {
+    final all =
+        await (_db.select(_db.categories)
+              ..where((c) => c.archived.equals(false))
+              ..orderBy([(c) => OrderingTerm.asc(c.sortOrder)]))
+            .get();
+    return all
+        .firstWhere((c) => c.name == 'Groceries', orElse: () => all.first)
+        .id;
+  }
+
+  /// Today when the list's month is the current one, else the nearest day of
+  /// that month, so the expense lands in the month the list belongs to.
+  DateTime _expenseDate(Month m) {
+    final today = dayOf(_clock());
+    if (today.isBefore(m.start)) return m.start;
+    if (!today.isBefore(m.end)) {
+      return DateTime(m.year, m.month, m.daysInMonth);
+    }
+    return today;
+  }
 
   // ---- the rate list ----
 

@@ -33,6 +33,14 @@ class Expenses extends Table {
     #id,
     onDelete: KeyAction.setNull,
   )();
+
+  /// Set when this expense mirrors a ticked grocery line. Unticking the line
+  /// (or removing it) removes the expense again.
+  IntColumn get groceryLineId => integer().nullable().references(
+    GroceryLines,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 
   @override

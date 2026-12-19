@@ -238,6 +238,47 @@ final _digits = FilteringTextInputFormatter.digitsOnly;
 /// Whole-rupee input formatter.
 List<TextInputFormatter> get rupeeInput => [_digits];
 
+/// A dialog whose page softly blurs behind it when glass effects are on.
+Future<T?> showGlassDialog<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+}) {
+  final glass = ProviderScope.containerOf(context).read(glassProvider);
+  return showDialog<T>(
+    context: context,
+    barrierColor: glass ? const Color(0x47000000) : null,
+    builder: glass ? (ctx) => _BlurBehind(child: builder(ctx)) : builder,
+  );
+}
+
+/// For pickers that take a `builder` (such as showDatePicker): the same blur.
+TransitionBuilder glassPickerBuilder(BuildContext context) {
+  final glass = ProviderScope.containerOf(context).read(glassProvider);
+  return (ctx, child) => glass ? _BlurBehind(child: child!) : child!;
+}
+
+/// Blurs everything painted below it (the page and the dimmed barrier), then
+/// shows [child] on top. Taps pass through the blur to the barrier.
+class _BlurBehind extends StatelessWidget {
+  const _BlurBehind({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      Positioned.fill(
+        child: IgnorePointer(
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+            child: const ColoredBox(color: Color(0x00000000)),
+          ),
+        ),
+      ),
+      child,
+    ],
+  );
+}
+
 /// Asks for a whole-rupee amount. Returns null when cancelled or empty.
 Future<int?> showAmountDialog(
   BuildContext context, {
@@ -245,8 +286,8 @@ Future<int?> showAmountDialog(
   int? initial,
   String? helper,
   String confirmLabel = 'Save',
-}) => showDialog<int>(
-  context: context,
+}) => showGlassDialog<int>(
+  context,
   builder: (_) => _AmountDialog(
     title: title,
     initial: initial,
@@ -318,8 +359,8 @@ Future<bool> confirmDialog(
   String? message,
   String confirmLabel = 'Delete',
 }) async {
-  final ok = await showDialog<bool>(
-    context: context,
+  final ok = await showGlassDialog<bool>(
+    context,
     builder: (ctx) => AlertDialog(
       title: Text(title),
       content: message == null ? null : Text(message),
@@ -348,6 +389,8 @@ Future<T?> showFormSheet<T>(
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
+    // Lighter dimming with glass on, so the page shows through the sheet.
+    barrierColor: blur ? const Color(0x38000000) : null,
     useSafeArea: true,
     useRootNavigator: true,
     showDragHandle: false,
@@ -380,7 +423,7 @@ class _SheetSurface extends StatelessWidget {
     const radius = BorderRadius.vertical(top: Radius.circular(30));
     Widget body = DecoratedBox(
       decoration: BoxDecoration(
-        color: p.surface.withValues(alpha: blur ? (p.isDark ? 0.86 : 0.90) : 1),
+        color: p.surface.withValues(alpha: blur ? (p.isDark ? 0.70 : 0.78) : 1),
         borderRadius: radius,
         border: Border.all(
           color: p.isDark

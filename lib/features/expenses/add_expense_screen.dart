@@ -186,6 +186,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     final picked = await showDatePicker(
       context: context,
       initialDate: _date,
+      builder: glassPickerBuilder(context),
       firstDate: DateTime(now.year - 5),
       lastDate: DateTime(now.year, now.month, now.day),
     );

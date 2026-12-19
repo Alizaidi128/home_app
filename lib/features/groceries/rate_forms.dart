@@ -413,8 +413,8 @@ class _ManageGroupsState extends ConsumerState<ManageGroupsForm> {
   }
 
   Future<void> _rename(GroceryCategory g) async {
-    final name = await showDialog<String>(
-      context: context,
+    final name = await showGlassDialog<String>(
+      context,
       builder: (_) => _NameDialog(title: 'Rename group', initial: g.name),
     );
     if (name == null || name.trim().isEmpty || name.trim() == g.name) return;

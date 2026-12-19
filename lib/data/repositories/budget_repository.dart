@@ -24,6 +24,9 @@ class BudgetRepository {
           .watchSingleOrNull()
           .map((b) => b?.amount);
 
+  /// Every budget row, for working out each month's saving.
+  Stream<List<Budget>> watchAll() => _db.select(_db.budgets).watch();
+
   /// Sets the budget from [m] onward (later months inherit it until changed).
   Future<void> setFor(Month m, int amount) {
     if (amount < 0) throw ArgumentError('Budget cannot be negative');

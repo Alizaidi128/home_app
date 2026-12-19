@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:home_app/app/router.dart';
+import 'package:home_app/data/db/month.dart';
 import 'package:home_app/data/starter_catalogue.dart';
 import 'package:home_app/main.dart';
 import 'package:home_app/state/db_providers.dart';
@@ -24,12 +25,16 @@ Future<void> shot(
   ThemeMode mode = ThemeMode.light,
   bool seeded = true,
   bool starter = false,
+  Map<String, String> settings = const {},
+  Future<void> Function(WidgetTester)? after,
+  Future<void> Function(Harness)? prepare,
 }) async {
   debugDisableShadows = false; // the test binding turns shadows off
   addTearDown(() => debugDisableShadows = true);
   final h = await harness(t);
   if (seeded) await h.seed();
   if (starter) await h.run(() => applyStarterCatalogue(h.db));
+  if (prepare != null) await prepare(h);
   t.view.physicalSize = size * 2;
   t.view.devicePixelRatio = 2;
   addTearDown(t.view.reset);
@@ -41,6 +46,7 @@ Future<void> shot(
         overrides: [
           databaseProvider.overrideWithValue(h.db),
           nowProvider.overrideWithValue(testNow),
+          initialSettingsProvider.overrideWithValue(settings),
           themeModeProvider.overrideWith(() => _Fixed(mode)),
         ],
         child: const HomeApp(),
@@ -51,6 +57,10 @@ Future<void> shot(
       .read(routerProvider)
       .go(route);
   await t.pumpAndSettle(const Duration(milliseconds: 100));
+  if (after != null) {
+    await after(t);
+    await t.pumpAndSettle(const Duration(milliseconds: 100));
+  }
   await expectLater(find.byKey(key), matchesGoldenFile('out/$name.png'));
 }
 
@@ -103,6 +113,66 @@ void main() {
 
   const phone = Size(390, 844);
   const tall = Size(390, 1100);
+  Future<void> moreMonths(Harness h) async {
+    await h.run(() async {
+      await h.budgets.setFor(const Month(2026, 9), 150000);
+      final cat = await h.categoryId('Rent');
+      for (final (m, amt) in [(9, 132000), (10, 158500), (11, 121000)]) {
+        await h.expenses.add(
+          title: 'Month total $m',
+          categoryId: cat,
+          amount: amt,
+          date: DateTime(2026, m, 5),
+        );
+      }
+    });
+  }
+
+  for (final dark in [false, true]) {
+    testWidgets(
+      'phone savings ${dark ? "dark" : "light"}',
+      (t) => shot(
+        t,
+        'phone_savings${dark ? "_dark" : ""}',
+        tall,
+        '/more/savings',
+        mode: dark ? ThemeMode.dark : ThemeMode.light,
+        prepare: moreMonths,
+      ),
+    );
+  }
+  testWidgets(
+    'phone spending all time',
+    (t) => shot(
+      t,
+      'phone_spending_all',
+      tall,
+      '/expenses',
+      prepare: moreMonths,
+      after: (t) async {
+        await t.tap(find.text('All time'));
+        await t.pumpAndSettle();
+        await t.pump(const Duration(seconds: 2));
+      },
+    ),
+  );
+  for (final glass in [true, false]) {
+    testWidgets(
+      'phone dialog glass ${glass ? "on" : "off"}',
+      (t) => shot(
+        t,
+        'phone_dialog_glass_${glass ? "on" : "off"}',
+        phone,
+        '/groceries/rates',
+        mode: ThemeMode.dark,
+        settings: {if (!glass) 'glass': 'off'},
+        after: (t) async {
+          await t.tap(find.text('Rs 180 / kg'));
+          await t.pumpAndSettle();
+        },
+      ),
+    );
+  }
   testWidgets('phone home', (t) => shot(t, 'phone_home', tall, '/home'));
   testWidgets(
     'phone home dark',

@@ -67,6 +67,43 @@ class ExpenseRepository {
     );
   }
 
+  /// Every expense of every month, newest first.
+  Stream<List<ExpenseWithCategory>> watchAll() {
+    final q =
+        _db.select(_db.expenses).join([
+          innerJoin(
+            _db.categories,
+            _db.categories.id.equalsExp(_db.expenses.categoryId),
+          ),
+        ])..orderBy([
+          OrderingTerm.desc(_db.expenses.date),
+          OrderingTerm.desc(_db.expenses.id),
+        ]);
+    return q.watch().map(
+      (rows) => [
+        for (final r in rows)
+          ExpenseWithCategory(
+            r.readTable(_db.expenses),
+            r.readTable(_db.categories),
+          ),
+      ],
+    );
+  }
+
+  /// Total spent in each month that has any spending.
+  Stream<Map<Month, int>> watchTotalsByMonth() {
+    final q = _db.selectOnly(_db.expenses)
+      ..addColumns([_db.expenses.date, _db.expenses.amount]);
+    return q.watch().map((rows) {
+      final out = <Month, int>{};
+      for (final r in rows) {
+        final m = Month.fromDate(r.read(_db.expenses.date)!);
+        out[m] = (out[m] ?? 0) + r.read(_db.expenses.amount)!;
+      }
+      return out;
+    });
+  }
+
   Stream<int> watchMonthTotal(Month m) {
     final total = _db.expenses.amount.sum();
     final q = _db.selectOnly(_db.expenses)

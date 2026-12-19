@@ -10,21 +10,13 @@ import 'helpers/harness.dart';
 /// Records every haptic the app asks for.
 List<String> recordHaptics(WidgetTester tester) {
   final calls = <String>[];
-  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-    SystemChannels.platform,
-    (call) async {
-      if (call.method == 'HapticFeedback.vibrate') {
-        calls.add('${call.arguments}');
-      }
-      return null;
-    },
-  );
-  addTearDown(
-    () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      null,
-    ),
-  );
+  const channel = MethodChannel('home/haptics');
+  final messenger = tester.binding.defaultBinaryMessenger;
+  messenger.setMockMethodCallHandler(channel, (call) async {
+    calls.add(call.method);
+    return null;
+  });
+  addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
   return calls;
 }
 
@@ -127,5 +119,49 @@ void main() {
         tester.view.physicalSize.height / tester.view.devicePixelRatio;
     // The last card must be able to end above the bar, with air to spare.
     expect(padding.bottom, greaterThanOrEqualTo(screen - barTop + 24));
+  });
+
+  group('Groceries and Spending', () {
+    testWidgets('Check all then Uncheck all moves the whole list', (
+      tester,
+    ) async {
+      final h = await harness(tester);
+      await h.seed();
+      await h.open('/groceries');
+      expect(find.text('2 of 3 bought'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Check all'));
+      await h.tapText('Check all');
+      expect(find.text('3 of 3 bought'), findsOneWidget);
+      expect(find.text('Uncheck all'), findsOneWidget);
+      expect(find.text('Check all'), findsNothing);
+
+      await h.tapText('Uncheck all');
+      expect(find.text('0 of 3 bought'), findsOneWidget);
+      expect(find.text('Check all'), findsOneWidget);
+    });
+
+    testWidgets('a ticked item shows in Spending and leaves when unticked', (
+      tester,
+    ) async {
+      final h = await harness(tester);
+      await h.seed();
+      final semantics = tester.ensureSemantics();
+      await h.open('/groceries');
+
+      Future<int> mirrored() async => (await h.db.select(h.db.expenses).get())
+          .where((e) => e.groceryLineId != null)
+          .length;
+      final before = await h.run(mirrored);
+
+      await tester.tap(find.bySemanticsLabel('Potato bought'));
+      await h.settle();
+      expect(await h.run(mirrored), before + 1);
+
+      await tester.tap(find.bySemanticsLabel('Potato bought'));
+      await h.settle();
+      expect(await h.run(mirrored), before);
+      semantics.dispose();
+    });
   });
 }

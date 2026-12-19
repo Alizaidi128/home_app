@@ -9,6 +9,7 @@ import '../features/groceries/groceries_screen.dart';
 import '../features/groceries/rates_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/more/more_screen.dart';
+import '../features/savings/savings_screen.dart';
 import 'shell.dart';
 import 'tokens.dart';
 
@@ -93,6 +94,10 @@ GoRouter _buildRouter() => GoRouter(
         GoRoute(
           path: '/more',
           pageBuilder: (c, s) => _fade(s, const MoreScreen()),
+        ),
+        GoRoute(
+          path: '/more/savings',
+          pageBuilder: (c, s) => _fade(s, const SavingsScreen()),
         ),
       ],
     ),

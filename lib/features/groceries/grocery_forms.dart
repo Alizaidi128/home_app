@@ -48,6 +48,8 @@ class _AddItemState extends ConsumerState<AddGroceryItemForm> {
   final _unit = TextEditingController();
   final _price = TextEditingController();
   final _newGroup = TextEditingController();
+  final _nameFocus = FocusNode();
+  bool _focusScheduled = false;
 
   List<GroceryItem> _suggestions = const [];
   int _searchId = 0;
@@ -56,10 +58,36 @@ class _AddItemState extends ConsumerState<AddGroceryItemForm> {
   bool _saving = false;
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_focusScheduled) return;
+    _focusScheduled = true;
+    // Open the keyboard once the sheet has finished sliding in. Doing both at
+    // once makes the slide stutter.
+    final anim = ModalRoute.of(context)?.animation;
+    void focus() {
+      if (mounted) _nameFocus.requestFocus();
+    }
+
+    if (anim == null || anim.isCompleted) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => focus());
+    } else {
+      void onStatus(AnimationStatus s) {
+        if (s != AnimationStatus.completed) return;
+        anim.removeStatusListener(onStatus);
+        focus();
+      }
+
+      anim.addStatusListener(onStatus);
+    }
+  }
+
+  @override
   void dispose() {
     for (final c in [_name, _qty, _unit, _price, _newGroup]) {
       c.dispose();
     }
+    _nameFocus.dispose();
     super.dispose();
   }
 
@@ -167,7 +195,7 @@ class _AddItemState extends ConsumerState<AddGroceryItemForm> {
         const SizedBox(height: 16),
         TextField(
           controller: _name,
-          autofocus: true,
+          focusNode: _nameFocus,
           textCapitalization: TextCapitalization.sentences,
           onChanged: (v) {
             setState(() {});

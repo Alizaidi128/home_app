@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The tap vibration on the menu and keypad (switch in More). -->
+    <uses-permission android:name="android.permission.VIBRATE"/>
     <application
         android:label="Home"
         android:name="${applicationName}"

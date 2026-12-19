@@ -259,15 +259,27 @@ class GlassPanel extends StatelessWidget {
     final p = context.palette;
     final r = BorderRadius.circular(radius);
     final fill = p.surface.withValues(
-      alpha: blur ? (p.isDark ? 0.74 : 0.80) : 0.97,
+      alpha: blur ? (p.isDark ? 0.52 : 0.58) : 0.97,
     );
     Widget body = DecoratedBox(
       decoration: BoxDecoration(
         color: fill,
+        // A soft light edge on the top-left, like light catching glass.
+        gradient: blur
+            ? LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  const Color(0xFFFFFFFF)
+                      .withValues(alpha: p.isDark ? 0.16 : 0.45),
+                  const Color(0x00FFFFFF),
+                ],
+              )
+            : null,
         borderRadius: r,
         border: Border.all(
           color: (p.isDark ? const Color(0xFFFFFFFF) : p.line).withValues(
-            alpha: p.isDark ? 0.10 : 1,
+            alpha: blur ? (p.isDark ? 0.22 : 1) : (p.isDark ? 0.10 : 1),
           ),
         ),
       ),
@@ -277,7 +289,7 @@ class GlassPanel extends StatelessWidget {
       body = ClipRRect(
         borderRadius: r,
         child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
           child: body,
         ),
       );

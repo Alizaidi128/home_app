@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -7,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/motion.dart';
 import '../../app/tokens.dart';
 import '../../core/format.dart';
+import '../../core/haptics.dart';
 import '../../core/widgets.dart';
 import '../../state/db_providers.dart';
 import '../../state/providers.dart';
@@ -137,7 +137,7 @@ class MoreScreen extends ConsumerWidget {
                           .read(settingsProvider.notifier)
                           .put('haptics', v ? 'on' : 'off');
                       // Confirm what "on" feels like.
-                      if (v) HapticFeedback.lightImpact();
+                      if (v) buzz();
                     },
                   ),
                 ],
@@ -170,6 +170,29 @@ class MoreScreen extends ConsumerWidget {
             ],
           ),
         ).reveal(context, 2),
+        const SizedBox(height: 16),
+        AppCard(
+          onTap: () => context.push('/more/savings'),
+          child: Row(
+            children: [
+              CategoryBadge(icon: LucideIcons.piggyBank, color: p.accent),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Savings', style: context.text.titleSmall),
+                    Text(
+                      'How much was left of the budget each month',
+                      style: context.text.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              Icon(LucideIcons.chevronRight, size: 18, color: p.muted),
+            ],
+          ),
+        ).reveal(context, 3),
         const SizedBox(height: 16),
         AppCard(
           onTap: () => context.push('/groceries/rates'),
