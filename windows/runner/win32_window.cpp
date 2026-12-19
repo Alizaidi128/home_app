@@ -207,6 +207,21 @@ Win32Window::MessageHandler(HWND hwnd,
       return 0;
     }
 
+    case WM_GETMINMAXINFO: {
+      // Minimum window size, in logical pixels (scaled to the window's DPI).
+      constexpr int kMinClientWidth = 420;
+      constexpr int kMinClientHeight = 640;
+      const UINT dpi = GetDpiForWindow(hwnd);
+      const double scale = dpi / 96.0;
+      RECT frame = {0, 0, static_cast<LONG>(kMinClientWidth * scale),
+                    static_cast<LONG>(kMinClientHeight * scale)};
+      AdjustWindowRectExForDpi(&frame, WS_OVERLAPPEDWINDOW, FALSE, 0, dpi);
+      auto info = reinterpret_cast<MINMAXINFO*>(lparam);
+      info->ptMinTrackSize.x = frame.right - frame.left;
+      info->ptMinTrackSize.y = frame.bottom - frame.top;
+      return 0;
+    }
+
     case WM_ACTIVATE:
       if (child_content_ != nullptr) {
         SetFocus(child_content_);

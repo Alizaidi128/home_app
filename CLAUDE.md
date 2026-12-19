@@ -20,7 +20,7 @@ Owner: Ali, a software engineer in Karachi. Personal project for his new rental 
 6. **Motion matters:** 180-240 ms ease-out, fade-through page transitions, staggered entrances, count-up numbers once, progress bars fill on load, press-scale on taps. Everything must respect reduce-motion (`reduceMotion()` in `lib/app/motion.dart`).
 7. Discarded ideas: a custom app for his car (not interested anymore). Do not add vehicle features.
 
-## Current state (Phase 0 done)
+## Current state (Phase 0 done, Phase 1 done except the app icon)
 
 Starter project runs on Windows and was checked by Ali ("the UI is great"). Android has not been run yet.
 
@@ -31,7 +31,9 @@ Starter project runs on Windows and was checked by Ali ("the UI is great"). Andr
 - Layout: sidebar at width >= 840, bottom bar with raised + button below that. "More" is reached from the Home header on phones.
 - Screens (all on sample data in `lib/data/sample.dart`): Home, Spending (+ filters), Add expense (keypad), Bills (Upcoming/Paid), Groceries (tick items, live totals), More (theme switch, "Later" placeholders).
 - `tool_shots/shots_test.dart` renders PNG screenshots with real fonts: `flutter test tool_shots/shots_test.dart --update-goldens`. Normal widget tests use the Ahem font, so icons and text widths differ from the real app.
-- Not done yet: minimum window size on Windows, app icon, any real data.
+- Git: private repo https://github.com/Alizaidi128/home_app, branch `main`, HTTPS. **Commit locally, but push only when Ali says so.**
+- Windows: minimum window 420x640 logical px (`WM_GETMINMAXINFO` in `windows/runner/win32_window.cpp`, DPI-aware). Product name "Home" in `windows/runner/Runner.rc`; the exe stays `home_app.exe`.
+- Not done yet: app icon (`windows/runner/resources/app_icon.ico` is still the Flutter default), any real data.
 
 ## Folder map
 
