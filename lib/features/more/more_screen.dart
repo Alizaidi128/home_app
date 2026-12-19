@@ -1,0 +1,112 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/motion.dart';
+import '../../app/tokens.dart';
+import '../../core/widgets.dart';
+import '../../state/providers.dart';
+
+class MoreScreen extends ConsumerWidget {
+  const MoreScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.palette;
+    final mode = ref.watch(themeModeProvider);
+
+    Widget modeBtn(String label, IconData icon, ThemeMode m) => Expanded(
+      child: Pressable(
+        onTap: () => ref.read(themeModeProvider.notifier).set(m),
+        child: AnimatedContainer(
+          duration: Motion.fast,
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          decoration: BoxDecoration(
+            color: mode == m ? p.accentSoft : Colors.transparent,
+            borderRadius: BorderRadius.circular(Radii.input),
+            border: Border.all(color: mode == m ? p.accent : p.line),
+          ),
+          child: Column(
+            children: [
+              Icon(icon, size: 20, color: mode == m ? p.accent : p.muted),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                style: context.text.labelMedium!.copyWith(
+                  color: mode == m ? p.accent : p.ink,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    Widget later(IconData icon, String title, String note) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        children: [
+          CategoryBadge(icon: icon, color: p.muted, size: 38),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: context.text.titleSmall),
+                Text(note, style: context.text.bodySmall),
+              ],
+            ),
+          ),
+          Pill('Later', bg: p.warnBg, fg: p.warnInk),
+        ],
+      ),
+    );
+
+    return PageBody(
+      maxWidth: 760,
+      children: [
+        const ScreenHeader(
+          subtitle: 'Settings',
+          title: 'More',
+        ).reveal(context, 0),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SectionTitle('Appearance'),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  modeBtn('System', LucideIcons.monitor, ThemeMode.system),
+                  const SizedBox(width: 10),
+                  modeBtn('Light', LucideIcons.sun, ThemeMode.light),
+                  const SizedBox(width: 10),
+                  modeBtn('Dark', LucideIcons.moon, ThemeMode.dark),
+                ],
+              ),
+            ],
+          ),
+        ).reveal(context, 1),
+        const SizedBox(height: 16),
+        AppCard(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+          child: Column(
+            children: [
+              later(
+                LucideIcons.refreshCw,
+                'Sync',
+                'Between devices over Tailscale',
+              ),
+              later(
+                LucideIcons.hardDriveDownload,
+                'Backup',
+                'Nightly encrypted copy',
+              ),
+              later(LucideIcons.lock, 'App lock', 'Fingerprint or PIN'),
+            ],
+          ),
+        ).reveal(context, 2),
+      ],
+    );
+  }
+}
