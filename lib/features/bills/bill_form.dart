@@ -110,7 +110,8 @@ class _BillFormState extends ConsumerState<BillForm> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final categories = ref.watch(categoriesProvider).value ?? const <Category>[];
+    final categories =
+        ref.watch(categoriesProvider).value ?? const <Category>[];
     // New bills default to Utilities (most bills are), else the first category.
     final categoryId =
         _categoryId ??
@@ -128,7 +129,10 @@ class _BillFormState extends ConsumerState<BillForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(_editing ? 'Edit bill' : 'Add bill', style: context.text.titleLarge),
+        Text(
+          _editing ? 'Edit bill' : 'Add bill',
+          style: context.text.titleLarge,
+        ),
         const SizedBox(height: 16),
         TextField(
           controller: _name,

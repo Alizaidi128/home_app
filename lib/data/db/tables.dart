@@ -28,9 +28,11 @@ class Expenses extends Table {
   TextColumn get note => text().nullable()();
 
   /// Set when this expense is the payment of a bill.
-  IntColumn get billId => integer()
-      .nullable()
-      .references(Bills, #id, onDelete: KeyAction.setNull)();
+  IntColumn get billId => integer().nullable().references(
+    Bills,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 
   @override
@@ -78,8 +80,32 @@ class GroceryItems extends Table {
   IntColumn get categoryId => integer().references(GroceryCategories, #id)();
   TextColumn get defaultUnit => text().withDefault(const Constant(''))();
 
-  /// Last price per unit paid, used as the next estimate.
-  IntColumn get lastUnitPrice => integer().nullable()();
+  /// The rate list: current price per [defaultUnit] in whole PKR, used as the
+  /// estimate whenever the item goes on a list. Null until a price is known.
+  IntColumn get rate => integer().nullable()();
+
+  /// When [rate] was last set (a day, local midnight). Drives "old price".
+  DateTimeColumn get rateUpdatedOn => dateTime().nullable()();
+
+  /// Usual monthly quantity, for "Start from my usual list".
+  RealColumn get usualQty => real().nullable()();
+
+  /// Hidden from pickers and the rate list, but kept because past lists use it.
+  BoolColumn get archived => boolean().withDefault(const Constant(false))();
+}
+
+/// Every price an item has had, newest last, so the rate list can show how
+/// prices move. The current price is [GroceryItems.rate].
+class GroceryPrices extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get itemId =>
+      integer().references(GroceryItems, #id, onDelete: KeyAction.cascade)();
+  IntColumn get price => integer()();
+  TextColumn get unit => text().withDefault(const Constant(''))();
+  DateTimeColumn get date => dateTime()();
+
+  @override
+  List<String> get customConstraints => ['CHECK (price >= 0)'];
 }
 
 /// One grocery list per month.
@@ -131,4 +157,13 @@ class Budgets extends Table {
     'CHECK (month BETWEEN 1 AND 12)',
     'CHECK (amount >= 0)',
   ];
+}
+
+/// Small key/value store for app preferences (theme, effects, hints).
+class AppSettings extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column> get primaryKey => {key};
 }

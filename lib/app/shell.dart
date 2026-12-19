@@ -1,8 +1,11 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/haptics.dart';
 import '../core/widgets.dart';
+import '../state/providers.dart';
 import 'tokens.dart';
 
 class Dest {
@@ -20,8 +23,8 @@ const destinations = <Dest>[
   Dest('/more', 'More', LucideIcons.ellipsis),
 ];
 
-/// Wide windows get a sidebar, phones get a bottom bar.
-class AppShell extends StatelessWidget {
+/// Wide windows get a sidebar, phones get a floating glass tab bar.
+class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.location, required this.child});
   final String location;
   final Widget child;
@@ -29,9 +32,15 @@ class AppShell extends StatelessWidget {
   static const double wideBreakpoint = 840;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final p = context.palette;
     final wide = MediaQuery.sizeOf(context).width >= wideBreakpoint;
+    final page = Stack(
+      children: [
+        const Positioned.fill(child: AmbientBackdrop()),
+        Positioned.fill(child: child),
+      ],
+    );
 
     if (wide) {
       return Scaffold(
@@ -39,15 +48,59 @@ class AppShell extends StatelessWidget {
         body: Row(
           children: [
             _Sidebar(location: location),
-            Expanded(child: child),
+            Expanded(child: page),
           ],
         ),
       );
     }
     return Scaffold(
       backgroundColor: p.ground,
-      body: child,
-      bottomNavigationBar: _BottomNav(location: location),
+      extendBody: true,
+      body: page,
+      bottomNavigationBar: _BottomNav(
+        location: location,
+        blur: ref.watch(glassProvider),
+      ),
+    );
+  }
+}
+
+/// Two faint colour glows behind every page, so the background is not flat.
+/// Two faint colour glows behind a page, so the background is not flat.
+class AmbientBackdrop extends StatelessWidget {
+  const AmbientBackdrop({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return IgnorePointer(
+      child: RepaintBoundary(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              center: const Alignment(1.0, -1.0),
+              radius: 1.15,
+              colors: [
+                p.ambient.withValues(alpha: p.isDark ? 0.30 : 0.24),
+                p.ambient.withValues(alpha: 0),
+              ],
+            ),
+          ),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: const Alignment(-1.0, 1.0),
+                radius: 0.9,
+                colors: [
+                  p.amber.withValues(alpha: p.isDark ? 0.12 : 0.10),
+                  p.amber.withValues(alpha: 0),
+                ],
+              ),
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -64,8 +117,22 @@ class _Sidebar extends StatelessWidget {
     return Container(
       width: 248,
       decoration: BoxDecoration(
-        color: p.surface,
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color.lerp(p.surface, p.ambient, p.isDark ? 0.10 : 0.05)!,
+            p.surface,
+          ],
+        ),
         border: Border(right: BorderSide(color: p.line)),
+        boxShadow: [
+          BoxShadow(
+            color: p.shadow.withValues(alpha: p.isDark ? 0.35 : 0.05),
+            blurRadius: 30,
+            offset: const Offset(6, 0),
+          ),
+        ],
       ),
       padding: const EdgeInsets.fromLTRB(16, 28, 16, 20),
       child: Column(
@@ -76,13 +143,22 @@ class _Sidebar extends StatelessWidget {
             child: Row(
               children: [
                 Container(
-                  width: 36,
-                  height: 36,
+                  width: 38,
+                  height: 38,
                   decoration: BoxDecoration(
-                    color: p.accent,
-                    borderRadius: BorderRadius.circular(11),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [p.heroTop, p.heroBottom],
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: Depth.glow(p.heroBottom, strength: 0.7),
                   ),
-                  child: Icon(LucideIcons.house, size: 20, color: p.surface),
+                  child: const Icon(
+                    LucideIcons.house,
+                    size: 20,
+                    color: Color(0xFFFFFFFF),
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Text('Home', style: context.text.titleLarge),
@@ -97,10 +173,16 @@ class _Sidebar extends StatelessWidget {
               onTap: () => context.go(d.path),
             ),
           const Spacer(),
-          FilledButton.icon(
-            onPressed: () => context.push('/add'),
-            icon: const Icon(LucideIcons.plus, size: 18),
-            label: const Text('Add expense'),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(Radii.input + 2),
+              boxShadow: Depth.glow(p.accent, strength: 0.7),
+            ),
+            child: FilledButton.icon(
+              onPressed: () => context.push('/add'),
+              icon: const Icon(LucideIcons.plus, size: 18),
+              label: const Text('Add expense'),
+            ),
           ),
         ],
       ),
@@ -150,15 +232,42 @@ class _SideItemState extends State<_SideItem> {
             decoration: BoxDecoration(
               color: bg,
               borderRadius: BorderRadius.circular(Radii.input),
+              border: Border.all(
+                color: widget.selected
+                    ? p.accent.withValues(alpha: 0.35)
+                    : Colors.transparent,
+              ),
+              boxShadow: widget.selected
+                  ? [
+                      BoxShadow(
+                        color: p.accent.withValues(alpha: 0.25),
+                        blurRadius: 18,
+                        spreadRadius: -4,
+                        offset: const Offset(0, 6),
+                      ),
+                    ]
+                  : null,
             ),
             child: Row(
               children: [
                 Icon(widget.dest.icon, size: 20, color: fg),
                 const SizedBox(width: 12),
-                Text(
-                  widget.dest.label,
-                  style: context.text.labelLarge!.copyWith(
-                    color: widget.selected ? p.accent : p.ink,
+                Expanded(
+                  child: Text(
+                    widget.dest.label,
+                    style: context.text.labelLarge!.copyWith(
+                      color: widget.selected ? p.accent : p.ink,
+                    ),
+                  ),
+                ),
+                AnimatedContainer(
+                  duration: Motion.base,
+                  curve: Motion.curve,
+                  width: 4,
+                  height: widget.selected ? 18 : 0,
+                  decoration: BoxDecoration(
+                    color: p.accent,
+                    borderRadius: BorderRadius.circular(4),
                   ),
                 ),
               ],
@@ -172,68 +281,56 @@ class _SideItemState extends State<_SideItem> {
 
 // ------------------------------------------------------------- bottom nav
 
-class _BottomNav extends StatelessWidget {
-  const _BottomNav({required this.location});
+class _BottomNav extends ConsumerWidget {
+  const _BottomNav({required this.location, required this.blur});
   final String location;
+  final bool blur;
 
   @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    // Phones show four tabs and a raised + button. "More" is reached from Home.
-    final tabs = [
-      destinations[0],
-      destinations[1],
-      destinations[2],
-      destinations[3],
-    ];
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Phones show four tabs and a + button. "More" is reached from Home.
     Widget tab(Dest d) => Expanded(
       child: _TabItem(
         dest: d,
         selected: location.startsWith(d.path),
-        onTap: () => context.go(d.path),
+        onTap: () {
+          tapFeedback(ref);
+          context.go(d.path);
+        },
       ),
     );
 
-    return Container(
-      decoration: BoxDecoration(
-        color: p.surface,
-        border: Border(top: BorderSide(color: p.line)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 66,
-          child: Row(
-            children: [
-              tab(tabs[0]),
-              tab(tabs[1]),
-              Expanded(
-                child: Center(
-                  child: Transform.translate(
-                    offset: const Offset(0, -14),
-                    child: Pressable(
-                      onTap: () => context.push('/add'),
-                      child: Container(
-                        width: 58,
-                        height: 58,
-                        decoration: BoxDecoration(
-                          color: p.accent,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: p.ground, width: 4),
-                        ),
-                        child: Icon(
-                          LucideIcons.plus,
-                          color: p.surface,
-                          size: 26,
-                        ),
-                      ),
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+        child: GlassPanel(
+          blur: blur,
+          radius: 32,
+          child: SizedBox(
+            height: 70,
+            child: Row(
+              children: [
+                tab(destinations[0]),
+                tab(destinations[1]),
+                Expanded(
+                  child: Center(
+                    child: CircleAction(
+                      icon: LucideIcons.plus,
+                      label: 'Add expense',
+                      solid: true,
+                      size: 54,
+                      onTap: () {
+                        tapFeedback(ref);
+                        context.push('/add');
+                      },
                     ),
                   ),
                 ),
-              ),
-              tab(tabs[2]),
-              tab(tabs[3]),
-            ],
+                tab(destinations[2]),
+                tab(destinations[3]),
+              ],
+            ),
           ),
         ),
       ),
@@ -269,6 +366,16 @@ class _TabItem extends StatelessWidget {
             decoration: BoxDecoration(
               color: selected ? p.accentSoft : Colors.transparent,
               borderRadius: BorderRadius.circular(15),
+              boxShadow: selected
+                  ? [
+                      BoxShadow(
+                        color: p.accent.withValues(alpha: 0.30),
+                        blurRadius: 14,
+                        spreadRadius: -3,
+                        offset: const Offset(0, 4),
+                      ),
+                    ]
+                  : null,
             ),
             child: Icon(dest.icon, size: 20, color: fg),
           ),

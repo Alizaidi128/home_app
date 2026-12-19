@@ -22,8 +22,9 @@ class Month implements Comparable<Month> {
   int get daysInMonth => DateTime(year, month + 1, 0).day;
 
   @override
-  int compareTo(Month other) =>
-      year != other.year ? year.compareTo(other.year) : month.compareTo(other.month);
+  int compareTo(Month other) => year != other.year
+      ? year.compareTo(other.year)
+      : month.compareTo(other.month);
 
   @override
   bool operator ==(Object other) =>

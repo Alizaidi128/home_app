@@ -1,4 +1,6 @@
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,7 +19,9 @@ class MoreScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final p = context.palette;
     final mode = ref.watch(themeModeProvider);
-    final budget = ref.watch(budgetProvider(ref.watch(currentMonthProvider))).value;
+    final budget = ref
+        .watch(budgetProvider(ref.watch(currentMonthProvider)))
+        .value;
 
     Widget modeBtn(String label, IconData icon, ThemeMode m) => Expanded(
       child: Pressable(
@@ -88,6 +92,56 @@ class MoreScreen extends ConsumerWidget {
                   modeBtn('Dark', LucideIcons.moon, ThemeMode.dark),
                 ],
               ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Glass effects', style: context.text.titleSmall),
+                        Text(
+                          'Frosted tab bar and sheets. Turn off on a slow phone.',
+                          style: context.text.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Switch(
+                    value: ref.watch(glassProvider),
+                    onChanged: (v) => ref
+                        .read(settingsProvider.notifier)
+                        .put('glass', v ? 'on' : 'off'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Vibration', style: context.text.titleSmall),
+                        Text(
+                          'A small buzz on the menu and the number keypad.',
+                          style: context.text.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Switch(
+                    value: ref.watch(hapticsProvider),
+                    onChanged: (v) {
+                      ref
+                          .read(settingsProvider.notifier)
+                          .put('haptics', v ? 'on' : 'off');
+                      // Confirm what "on" feels like.
+                      if (v) HapticFeedback.lightImpact();
+                    },
+                  ),
+                ],
+              ),
             ],
           ),
         ).reveal(context, 1),
@@ -116,6 +170,29 @@ class MoreScreen extends ConsumerWidget {
             ],
           ),
         ).reveal(context, 2),
+        const SizedBox(height: 16),
+        AppCard(
+          onTap: () => context.push('/groceries/rates'),
+          child: Row(
+            children: [
+              CategoryBadge(icon: LucideIcons.tag, color: p.accent),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Grocery rate list', style: context.text.titleSmall),
+                    Text(
+                      'What each item usually costs',
+                      style: context.text.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              Icon(LucideIcons.chevronRight, size: 18, color: p.muted),
+            ],
+          ),
+        ).reveal(context, 3),
         const SizedBox(height: 16),
         AppCard(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),

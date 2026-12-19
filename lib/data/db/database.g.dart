@@ -1855,16 +1855,52 @@ class $GroceryItemsTable extends GroceryItems
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _lastUnitPriceMeta = const VerificationMeta(
-    'lastUnitPrice',
-  );
+  static const VerificationMeta _rateMeta = const VerificationMeta('rate');
   @override
-  late final GeneratedColumn<int> lastUnitPrice = GeneratedColumn<int>(
-    'last_unit_price',
+  late final GeneratedColumn<int> rate = GeneratedColumn<int>(
+    'rate',
     aliasedName,
     true,
     type: DriftSqlType.int,
     requiredDuringInsert: false,
+  );
+  static const VerificationMeta _rateUpdatedOnMeta = const VerificationMeta(
+    'rateUpdatedOn',
+  );
+  @override
+  late final GeneratedColumn<DateTime> rateUpdatedOn =
+      GeneratedColumn<DateTime>(
+        'rate_updated_on',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _usualQtyMeta = const VerificationMeta(
+    'usualQty',
+  );
+  @override
+  late final GeneratedColumn<double> usualQty = GeneratedColumn<double>(
+    'usual_qty',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _archivedMeta = const VerificationMeta(
+    'archived',
+  );
+  @override
+  late final GeneratedColumn<bool> archived = GeneratedColumn<bool>(
+    'archived',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("archived" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
   );
   @override
   List<GeneratedColumn> get $columns => [
@@ -1872,7 +1908,10 @@ class $GroceryItemsTable extends GroceryItems
     name,
     categoryId,
     defaultUnit,
-    lastUnitPrice,
+    rate,
+    rateUpdatedOn,
+    usualQty,
+    archived,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1914,13 +1953,31 @@ class $GroceryItemsTable extends GroceryItems
         ),
       );
     }
-    if (data.containsKey('last_unit_price')) {
+    if (data.containsKey('rate')) {
       context.handle(
-        _lastUnitPriceMeta,
-        lastUnitPrice.isAcceptableOrUnknown(
-          data['last_unit_price']!,
-          _lastUnitPriceMeta,
+        _rateMeta,
+        rate.isAcceptableOrUnknown(data['rate']!, _rateMeta),
+      );
+    }
+    if (data.containsKey('rate_updated_on')) {
+      context.handle(
+        _rateUpdatedOnMeta,
+        rateUpdatedOn.isAcceptableOrUnknown(
+          data['rate_updated_on']!,
+          _rateUpdatedOnMeta,
         ),
+      );
+    }
+    if (data.containsKey('usual_qty')) {
+      context.handle(
+        _usualQtyMeta,
+        usualQty.isAcceptableOrUnknown(data['usual_qty']!, _usualQtyMeta),
+      );
+    }
+    if (data.containsKey('archived')) {
+      context.handle(
+        _archivedMeta,
+        archived.isAcceptableOrUnknown(data['archived']!, _archivedMeta),
       );
     }
     return context;
@@ -1948,10 +2005,22 @@ class $GroceryItemsTable extends GroceryItems
         DriftSqlType.string,
         data['${effectivePrefix}default_unit'],
       )!,
-      lastUnitPrice: attachedDatabase.typeMapping.read(
+      rate: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
-        data['${effectivePrefix}last_unit_price'],
+        data['${effectivePrefix}rate'],
       ),
+      rateUpdatedOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}rate_updated_on'],
+      ),
+      usualQty: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}usual_qty'],
+      ),
+      archived: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}archived'],
+      )!,
     );
   }
 
@@ -1967,14 +2036,27 @@ class GroceryItem extends DataClass implements Insertable<GroceryItem> {
   final int categoryId;
   final String defaultUnit;
 
-  /// Last price per unit paid, used as the next estimate.
-  final int? lastUnitPrice;
+  /// The rate list: current price per [defaultUnit] in whole PKR, used as the
+  /// estimate whenever the item goes on a list. Null until a price is known.
+  final int? rate;
+
+  /// When [rate] was last set (a day, local midnight). Drives "old price".
+  final DateTime? rateUpdatedOn;
+
+  /// Usual monthly quantity, for "Start from my usual list".
+  final double? usualQty;
+
+  /// Hidden from pickers and the rate list, but kept because past lists use it.
+  final bool archived;
   const GroceryItem({
     required this.id,
     required this.name,
     required this.categoryId,
     required this.defaultUnit,
-    this.lastUnitPrice,
+    this.rate,
+    this.rateUpdatedOn,
+    this.usualQty,
+    required this.archived,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1983,9 +2065,16 @@ class GroceryItem extends DataClass implements Insertable<GroceryItem> {
     map['name'] = Variable<String>(name);
     map['category_id'] = Variable<int>(categoryId);
     map['default_unit'] = Variable<String>(defaultUnit);
-    if (!nullToAbsent || lastUnitPrice != null) {
-      map['last_unit_price'] = Variable<int>(lastUnitPrice);
+    if (!nullToAbsent || rate != null) {
+      map['rate'] = Variable<int>(rate);
     }
+    if (!nullToAbsent || rateUpdatedOn != null) {
+      map['rate_updated_on'] = Variable<DateTime>(rateUpdatedOn);
+    }
+    if (!nullToAbsent || usualQty != null) {
+      map['usual_qty'] = Variable<double>(usualQty);
+    }
+    map['archived'] = Variable<bool>(archived);
     return map;
   }
 
@@ -1995,9 +2084,14 @@ class GroceryItem extends DataClass implements Insertable<GroceryItem> {
       name: Value(name),
       categoryId: Value(categoryId),
       defaultUnit: Value(defaultUnit),
-      lastUnitPrice: lastUnitPrice == null && nullToAbsent
+      rate: rate == null && nullToAbsent ? const Value.absent() : Value(rate),
+      rateUpdatedOn: rateUpdatedOn == null && nullToAbsent
           ? const Value.absent()
-          : Value(lastUnitPrice),
+          : Value(rateUpdatedOn),
+      usualQty: usualQty == null && nullToAbsent
+          ? const Value.absent()
+          : Value(usualQty),
+      archived: Value(archived),
     );
   }
 
@@ -2011,7 +2105,10 @@ class GroceryItem extends DataClass implements Insertable<GroceryItem> {
       name: serializer.fromJson<String>(json['name']),
       categoryId: serializer.fromJson<int>(json['categoryId']),
       defaultUnit: serializer.fromJson<String>(json['defaultUnit']),
-      lastUnitPrice: serializer.fromJson<int?>(json['lastUnitPrice']),
+      rate: serializer.fromJson<int?>(json['rate']),
+      rateUpdatedOn: serializer.fromJson<DateTime?>(json['rateUpdatedOn']),
+      usualQty: serializer.fromJson<double?>(json['usualQty']),
+      archived: serializer.fromJson<bool>(json['archived']),
     );
   }
   @override
@@ -2022,7 +2119,10 @@ class GroceryItem extends DataClass implements Insertable<GroceryItem> {
       'name': serializer.toJson<String>(name),
       'categoryId': serializer.toJson<int>(categoryId),
       'defaultUnit': serializer.toJson<String>(defaultUnit),
-      'lastUnitPrice': serializer.toJson<int?>(lastUnitPrice),
+      'rate': serializer.toJson<int?>(rate),
+      'rateUpdatedOn': serializer.toJson<DateTime?>(rateUpdatedOn),
+      'usualQty': serializer.toJson<double?>(usualQty),
+      'archived': serializer.toJson<bool>(archived),
     };
   }
 
@@ -2031,15 +2131,21 @@ class GroceryItem extends DataClass implements Insertable<GroceryItem> {
     String? name,
     int? categoryId,
     String? defaultUnit,
-    Value<int?> lastUnitPrice = const Value.absent(),
+    Value<int?> rate = const Value.absent(),
+    Value<DateTime?> rateUpdatedOn = const Value.absent(),
+    Value<double?> usualQty = const Value.absent(),
+    bool? archived,
   }) => GroceryItem(
     id: id ?? this.id,
     name: name ?? this.name,
     categoryId: categoryId ?? this.categoryId,
     defaultUnit: defaultUnit ?? this.defaultUnit,
-    lastUnitPrice: lastUnitPrice.present
-        ? lastUnitPrice.value
-        : this.lastUnitPrice,
+    rate: rate.present ? rate.value : this.rate,
+    rateUpdatedOn: rateUpdatedOn.present
+        ? rateUpdatedOn.value
+        : this.rateUpdatedOn,
+    usualQty: usualQty.present ? usualQty.value : this.usualQty,
+    archived: archived ?? this.archived,
   );
   GroceryItem copyWithCompanion(GroceryItemsCompanion data) {
     return GroceryItem(
@@ -2051,9 +2157,12 @@ class GroceryItem extends DataClass implements Insertable<GroceryItem> {
       defaultUnit: data.defaultUnit.present
           ? data.defaultUnit.value
           : this.defaultUnit,
-      lastUnitPrice: data.lastUnitPrice.present
-          ? data.lastUnitPrice.value
-          : this.lastUnitPrice,
+      rate: data.rate.present ? data.rate.value : this.rate,
+      rateUpdatedOn: data.rateUpdatedOn.present
+          ? data.rateUpdatedOn.value
+          : this.rateUpdatedOn,
+      usualQty: data.usualQty.present ? data.usualQty.value : this.usualQty,
+      archived: data.archived.present ? data.archived.value : this.archived,
     );
   }
 
@@ -2064,14 +2173,25 @@ class GroceryItem extends DataClass implements Insertable<GroceryItem> {
           ..write('name: $name, ')
           ..write('categoryId: $categoryId, ')
           ..write('defaultUnit: $defaultUnit, ')
-          ..write('lastUnitPrice: $lastUnitPrice')
+          ..write('rate: $rate, ')
+          ..write('rateUpdatedOn: $rateUpdatedOn, ')
+          ..write('usualQty: $usualQty, ')
+          ..write('archived: $archived')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, categoryId, defaultUnit, lastUnitPrice);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    categoryId,
+    defaultUnit,
+    rate,
+    rateUpdatedOn,
+    usualQty,
+    archived,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2080,7 +2200,10 @@ class GroceryItem extends DataClass implements Insertable<GroceryItem> {
           other.name == this.name &&
           other.categoryId == this.categoryId &&
           other.defaultUnit == this.defaultUnit &&
-          other.lastUnitPrice == this.lastUnitPrice);
+          other.rate == this.rate &&
+          other.rateUpdatedOn == this.rateUpdatedOn &&
+          other.usualQty == this.usualQty &&
+          other.archived == this.archived);
 }
 
 class GroceryItemsCompanion extends UpdateCompanion<GroceryItem> {
@@ -2088,20 +2211,29 @@ class GroceryItemsCompanion extends UpdateCompanion<GroceryItem> {
   final Value<String> name;
   final Value<int> categoryId;
   final Value<String> defaultUnit;
-  final Value<int?> lastUnitPrice;
+  final Value<int?> rate;
+  final Value<DateTime?> rateUpdatedOn;
+  final Value<double?> usualQty;
+  final Value<bool> archived;
   const GroceryItemsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.categoryId = const Value.absent(),
     this.defaultUnit = const Value.absent(),
-    this.lastUnitPrice = const Value.absent(),
+    this.rate = const Value.absent(),
+    this.rateUpdatedOn = const Value.absent(),
+    this.usualQty = const Value.absent(),
+    this.archived = const Value.absent(),
   });
   GroceryItemsCompanion.insert({
     this.id = const Value.absent(),
     required String name,
     required int categoryId,
     this.defaultUnit = const Value.absent(),
-    this.lastUnitPrice = const Value.absent(),
+    this.rate = const Value.absent(),
+    this.rateUpdatedOn = const Value.absent(),
+    this.usualQty = const Value.absent(),
+    this.archived = const Value.absent(),
   }) : name = Value(name),
        categoryId = Value(categoryId);
   static Insertable<GroceryItem> custom({
@@ -2109,14 +2241,20 @@ class GroceryItemsCompanion extends UpdateCompanion<GroceryItem> {
     Expression<String>? name,
     Expression<int>? categoryId,
     Expression<String>? defaultUnit,
-    Expression<int>? lastUnitPrice,
+    Expression<int>? rate,
+    Expression<DateTime>? rateUpdatedOn,
+    Expression<double>? usualQty,
+    Expression<bool>? archived,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (categoryId != null) 'category_id': categoryId,
       if (defaultUnit != null) 'default_unit': defaultUnit,
-      if (lastUnitPrice != null) 'last_unit_price': lastUnitPrice,
+      if (rate != null) 'rate': rate,
+      if (rateUpdatedOn != null) 'rate_updated_on': rateUpdatedOn,
+      if (usualQty != null) 'usual_qty': usualQty,
+      if (archived != null) 'archived': archived,
     });
   }
 
@@ -2125,14 +2263,20 @@ class GroceryItemsCompanion extends UpdateCompanion<GroceryItem> {
     Value<String>? name,
     Value<int>? categoryId,
     Value<String>? defaultUnit,
-    Value<int?>? lastUnitPrice,
+    Value<int?>? rate,
+    Value<DateTime?>? rateUpdatedOn,
+    Value<double?>? usualQty,
+    Value<bool>? archived,
   }) {
     return GroceryItemsCompanion(
       id: id ?? this.id,
       name: name ?? this.name,
       categoryId: categoryId ?? this.categoryId,
       defaultUnit: defaultUnit ?? this.defaultUnit,
-      lastUnitPrice: lastUnitPrice ?? this.lastUnitPrice,
+      rate: rate ?? this.rate,
+      rateUpdatedOn: rateUpdatedOn ?? this.rateUpdatedOn,
+      usualQty: usualQty ?? this.usualQty,
+      archived: archived ?? this.archived,
     );
   }
 
@@ -2151,8 +2295,17 @@ class GroceryItemsCompanion extends UpdateCompanion<GroceryItem> {
     if (defaultUnit.present) {
       map['default_unit'] = Variable<String>(defaultUnit.value);
     }
-    if (lastUnitPrice.present) {
-      map['last_unit_price'] = Variable<int>(lastUnitPrice.value);
+    if (rate.present) {
+      map['rate'] = Variable<int>(rate.value);
+    }
+    if (rateUpdatedOn.present) {
+      map['rate_updated_on'] = Variable<DateTime>(rateUpdatedOn.value);
+    }
+    if (usualQty.present) {
+      map['usual_qty'] = Variable<double>(usualQty.value);
+    }
+    if (archived.present) {
+      map['archived'] = Variable<bool>(archived.value);
     }
     return map;
   }
@@ -2164,7 +2317,349 @@ class GroceryItemsCompanion extends UpdateCompanion<GroceryItem> {
           ..write('name: $name, ')
           ..write('categoryId: $categoryId, ')
           ..write('defaultUnit: $defaultUnit, ')
-          ..write('lastUnitPrice: $lastUnitPrice')
+          ..write('rate: $rate, ')
+          ..write('rateUpdatedOn: $rateUpdatedOn, ')
+          ..write('usualQty: $usualQty, ')
+          ..write('archived: $archived')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $GroceryPricesTable extends GroceryPrices
+    with TableInfo<$GroceryPricesTable, GroceryPrice> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $GroceryPricesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _itemIdMeta = const VerificationMeta('itemId');
+  @override
+  late final GeneratedColumn<int> itemId = GeneratedColumn<int>(
+    'item_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES grocery_items (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _priceMeta = const VerificationMeta('price');
+  @override
+  late final GeneratedColumn<int> price = GeneratedColumn<int>(
+    'price',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _unitMeta = const VerificationMeta('unit');
+  @override
+  late final GeneratedColumn<String> unit = GeneratedColumn<String>(
+    'unit',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  @override
+  late final GeneratedColumn<DateTime> date = GeneratedColumn<DateTime>(
+    'date',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, itemId, price, unit, date];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'grocery_prices';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<GroceryPrice> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('item_id')) {
+      context.handle(
+        _itemIdMeta,
+        itemId.isAcceptableOrUnknown(data['item_id']!, _itemIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_itemIdMeta);
+    }
+    if (data.containsKey('price')) {
+      context.handle(
+        _priceMeta,
+        price.isAcceptableOrUnknown(data['price']!, _priceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_priceMeta);
+    }
+    if (data.containsKey('unit')) {
+      context.handle(
+        _unitMeta,
+        unit.isAcceptableOrUnknown(data['unit']!, _unitMeta),
+      );
+    }
+    if (data.containsKey('date')) {
+      context.handle(
+        _dateMeta,
+        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  GroceryPrice map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return GroceryPrice(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      itemId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}item_id'],
+      )!,
+      price: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}price'],
+      )!,
+      unit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}unit'],
+      )!,
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date'],
+      )!,
+    );
+  }
+
+  @override
+  $GroceryPricesTable createAlias(String alias) {
+    return $GroceryPricesTable(attachedDatabase, alias);
+  }
+}
+
+class GroceryPrice extends DataClass implements Insertable<GroceryPrice> {
+  final int id;
+  final int itemId;
+  final int price;
+  final String unit;
+  final DateTime date;
+  const GroceryPrice({
+    required this.id,
+    required this.itemId,
+    required this.price,
+    required this.unit,
+    required this.date,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['item_id'] = Variable<int>(itemId);
+    map['price'] = Variable<int>(price);
+    map['unit'] = Variable<String>(unit);
+    map['date'] = Variable<DateTime>(date);
+    return map;
+  }
+
+  GroceryPricesCompanion toCompanion(bool nullToAbsent) {
+    return GroceryPricesCompanion(
+      id: Value(id),
+      itemId: Value(itemId),
+      price: Value(price),
+      unit: Value(unit),
+      date: Value(date),
+    );
+  }
+
+  factory GroceryPrice.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return GroceryPrice(
+      id: serializer.fromJson<int>(json['id']),
+      itemId: serializer.fromJson<int>(json['itemId']),
+      price: serializer.fromJson<int>(json['price']),
+      unit: serializer.fromJson<String>(json['unit']),
+      date: serializer.fromJson<DateTime>(json['date']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'itemId': serializer.toJson<int>(itemId),
+      'price': serializer.toJson<int>(price),
+      'unit': serializer.toJson<String>(unit),
+      'date': serializer.toJson<DateTime>(date),
+    };
+  }
+
+  GroceryPrice copyWith({
+    int? id,
+    int? itemId,
+    int? price,
+    String? unit,
+    DateTime? date,
+  }) => GroceryPrice(
+    id: id ?? this.id,
+    itemId: itemId ?? this.itemId,
+    price: price ?? this.price,
+    unit: unit ?? this.unit,
+    date: date ?? this.date,
+  );
+  GroceryPrice copyWithCompanion(GroceryPricesCompanion data) {
+    return GroceryPrice(
+      id: data.id.present ? data.id.value : this.id,
+      itemId: data.itemId.present ? data.itemId.value : this.itemId,
+      price: data.price.present ? data.price.value : this.price,
+      unit: data.unit.present ? data.unit.value : this.unit,
+      date: data.date.present ? data.date.value : this.date,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GroceryPrice(')
+          ..write('id: $id, ')
+          ..write('itemId: $itemId, ')
+          ..write('price: $price, ')
+          ..write('unit: $unit, ')
+          ..write('date: $date')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, itemId, price, unit, date);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is GroceryPrice &&
+          other.id == this.id &&
+          other.itemId == this.itemId &&
+          other.price == this.price &&
+          other.unit == this.unit &&
+          other.date == this.date);
+}
+
+class GroceryPricesCompanion extends UpdateCompanion<GroceryPrice> {
+  final Value<int> id;
+  final Value<int> itemId;
+  final Value<int> price;
+  final Value<String> unit;
+  final Value<DateTime> date;
+  const GroceryPricesCompanion({
+    this.id = const Value.absent(),
+    this.itemId = const Value.absent(),
+    this.price = const Value.absent(),
+    this.unit = const Value.absent(),
+    this.date = const Value.absent(),
+  });
+  GroceryPricesCompanion.insert({
+    this.id = const Value.absent(),
+    required int itemId,
+    required int price,
+    this.unit = const Value.absent(),
+    required DateTime date,
+  }) : itemId = Value(itemId),
+       price = Value(price),
+       date = Value(date);
+  static Insertable<GroceryPrice> custom({
+    Expression<int>? id,
+    Expression<int>? itemId,
+    Expression<int>? price,
+    Expression<String>? unit,
+    Expression<DateTime>? date,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (itemId != null) 'item_id': itemId,
+      if (price != null) 'price': price,
+      if (unit != null) 'unit': unit,
+      if (date != null) 'date': date,
+    });
+  }
+
+  GroceryPricesCompanion copyWith({
+    Value<int>? id,
+    Value<int>? itemId,
+    Value<int>? price,
+    Value<String>? unit,
+    Value<DateTime>? date,
+  }) {
+    return GroceryPricesCompanion(
+      id: id ?? this.id,
+      itemId: itemId ?? this.itemId,
+      price: price ?? this.price,
+      unit: unit ?? this.unit,
+      date: date ?? this.date,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (itemId.present) {
+      map['item_id'] = Variable<int>(itemId.value);
+    }
+    if (price.present) {
+      map['price'] = Variable<int>(price.value);
+    }
+    if (unit.present) {
+      map['unit'] = Variable<String>(unit.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<DateTime>(date.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GroceryPricesCompanion(')
+          ..write('id: $id, ')
+          ..write('itemId: $itemId, ')
+          ..write('price: $price, ')
+          ..write('unit: $unit, ')
+          ..write('date: $date')
           ..write(')'))
         .toString();
   }
@@ -3353,6 +3848,214 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
   }
 }
 
+class $AppSettingsTable extends AppSettings
+    with TableInfo<$AppSettingsTable, AppSetting> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AppSettingsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  @override
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<String> value = GeneratedColumn<String>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [key, value];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'app_settings';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AppSetting> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('key')) {
+      context.handle(
+        _keyMeta,
+        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_keyMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {key};
+  @override
+  AppSetting map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AppSetting(
+      key: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}value'],
+      )!,
+    );
+  }
+
+  @override
+  $AppSettingsTable createAlias(String alias) {
+    return $AppSettingsTable(attachedDatabase, alias);
+  }
+}
+
+class AppSetting extends DataClass implements Insertable<AppSetting> {
+  final String key;
+  final String value;
+  const AppSetting({required this.key, required this.value});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['key'] = Variable<String>(key);
+    map['value'] = Variable<String>(value);
+    return map;
+  }
+
+  AppSettingsCompanion toCompanion(bool nullToAbsent) {
+    return AppSettingsCompanion(key: Value(key), value: Value(value));
+  }
+
+  factory AppSetting.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AppSetting(
+      key: serializer.fromJson<String>(json['key']),
+      value: serializer.fromJson<String>(json['value']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'key': serializer.toJson<String>(key),
+      'value': serializer.toJson<String>(value),
+    };
+  }
+
+  AppSetting copyWith({String? key, String? value}) =>
+      AppSetting(key: key ?? this.key, value: value ?? this.value);
+  AppSetting copyWithCompanion(AppSettingsCompanion data) {
+    return AppSetting(
+      key: data.key.present ? data.key.value : this.key,
+      value: data.value.present ? data.value.value : this.value,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AppSetting(')
+          ..write('key: $key, ')
+          ..write('value: $value')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(key, value);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AppSetting &&
+          other.key == this.key &&
+          other.value == this.value);
+}
+
+class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
+  final Value<String> key;
+  final Value<String> value;
+  final Value<int> rowid;
+  const AppSettingsCompanion({
+    this.key = const Value.absent(),
+    this.value = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AppSettingsCompanion.insert({
+    required String key,
+    required String value,
+    this.rowid = const Value.absent(),
+  }) : key = Value(key),
+       value = Value(value);
+  static Insertable<AppSetting> custom({
+    Expression<String>? key,
+    Expression<String>? value,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (key != null) 'key': key,
+      if (value != null) 'value': value,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AppSettingsCompanion copyWith({
+    Value<String>? key,
+    Value<String>? value,
+    Value<int>? rowid,
+  }) {
+    return AppSettingsCompanion(
+      key: key ?? this.key,
+      value: value ?? this.value,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (key.present) {
+      map['key'] = Variable<String>(key.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<String>(value.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AppSettingsCompanion(')
+          ..write('key: $key, ')
+          ..write('value: $value, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3362,9 +4065,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $GroceryCategoriesTable groceryCategories =
       $GroceryCategoriesTable(this);
   late final $GroceryItemsTable groceryItems = $GroceryItemsTable(this);
+  late final $GroceryPricesTable groceryPrices = $GroceryPricesTable(this);
   late final $GroceryListsTable groceryLists = $GroceryListsTable(this);
   late final $GroceryLinesTable groceryLines = $GroceryLinesTable(this);
   late final $BudgetsTable budgets = $BudgetsTable(this);
+  late final $AppSettingsTable appSettings = $AppSettingsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3375,9 +4080,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     expenses,
     groceryCategories,
     groceryItems,
+    groceryPrices,
     groceryLists,
     groceryLines,
     budgets,
+    appSettings,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -3387,6 +4094,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('expenses', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'grocery_items',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('grocery_prices', kind: UpdateKind.delete)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -5037,7 +5751,10 @@ typedef $$GroceryItemsTableCreateCompanionBuilder =
       required String name,
       required int categoryId,
       Value<String> defaultUnit,
-      Value<int?> lastUnitPrice,
+      Value<int?> rate,
+      Value<DateTime?> rateUpdatedOn,
+      Value<double?> usualQty,
+      Value<bool> archived,
     });
 typedef $$GroceryItemsTableUpdateCompanionBuilder =
     GroceryItemsCompanion Function({
@@ -5045,7 +5762,10 @@ typedef $$GroceryItemsTableUpdateCompanionBuilder =
       Value<String> name,
       Value<int> categoryId,
       Value<String> defaultUnit,
-      Value<int?> lastUnitPrice,
+      Value<int?> rate,
+      Value<DateTime?> rateUpdatedOn,
+      Value<double?> usualQty,
+      Value<bool> archived,
     });
 
 final class $$GroceryItemsTableReferences
@@ -5067,6 +5787,24 @@ final class $$GroceryItemsTableReferences
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$GroceryPricesTable, List<GroceryPrice>>
+  _groceryPricesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.groceryPrices,
+    aliasName: 'grocery_items__id__grocery_prices__item_id',
+  );
+
+  $$GroceryPricesTableProcessedTableManager get groceryPricesRefs {
+    final manager = $$GroceryPricesTableTableManager(
+      $_db,
+      $_db.groceryPrices,
+    ).filter((f) => f.itemId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_groceryPricesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
     );
   }
 
@@ -5113,8 +5851,23 @@ class $$GroceryItemsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<int> get lastUnitPrice => $composableBuilder(
-    column: $table.lastUnitPrice,
+  ColumnFilters<int> get rate => $composableBuilder(
+    column: $table.rate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get rateUpdatedOn => $composableBuilder(
+    column: $table.rateUpdatedOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get usualQty => $composableBuilder(
+    column: $table.usualQty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get archived => $composableBuilder(
+    column: $table.archived,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5139,6 +5892,31 @@ class $$GroceryItemsTableFilterComposer
           ),
     );
     return composer;
+  }
+
+  Expression<bool> groceryPricesRefs(
+    Expression<bool> Function($$GroceryPricesTableFilterComposer f) f,
+  ) {
+    final $$GroceryPricesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.groceryPrices,
+      getReferencedColumn: (t) => t.itemId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GroceryPricesTableFilterComposer(
+            $db: $db,
+            $table: $db.groceryPrices,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 
   Expression<bool> groceryLinesRefs(
@@ -5191,8 +5969,23 @@ class $$GroceryItemsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get lastUnitPrice => $composableBuilder(
-    column: $table.lastUnitPrice,
+  ColumnOrderings<int> get rate => $composableBuilder(
+    column: $table.rate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get rateUpdatedOn => $composableBuilder(
+    column: $table.rateUpdatedOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get usualQty => $composableBuilder(
+    column: $table.usualQty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get archived => $composableBuilder(
+    column: $table.archived,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -5240,10 +6033,19 @@ class $$GroceryItemsTableAnnotationComposer
     builder: (column) => column,
   );
 
-  GeneratedColumn<int> get lastUnitPrice => $composableBuilder(
-    column: $table.lastUnitPrice,
+  GeneratedColumn<int> get rate =>
+      $composableBuilder(column: $table.rate, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get rateUpdatedOn => $composableBuilder(
+    column: $table.rateUpdatedOn,
     builder: (column) => column,
   );
+
+  GeneratedColumn<double> get usualQty =>
+      $composableBuilder(column: $table.usualQty, builder: (column) => column);
+
+  GeneratedColumn<bool> get archived =>
+      $composableBuilder(column: $table.archived, builder: (column) => column);
 
   $$GroceryCategoriesTableAnnotationComposer get categoryId {
     final $$GroceryCategoriesTableAnnotationComposer composer =
@@ -5267,6 +6069,31 @@ class $$GroceryItemsTableAnnotationComposer
               ),
         );
     return composer;
+  }
+
+  Expression<T> groceryPricesRefs<T extends Object>(
+    Expression<T> Function($$GroceryPricesTableAnnotationComposer a) f,
+  ) {
+    final $$GroceryPricesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.groceryPrices,
+      getReferencedColumn: (t) => t.itemId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GroceryPricesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.groceryPrices,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 
   Expression<T> groceryLinesRefs<T extends Object>(
@@ -5308,7 +6135,11 @@ class $$GroceryItemsTableTableManager
           $$GroceryItemsTableUpdateCompanionBuilder,
           (GroceryItem, $$GroceryItemsTableReferences),
           GroceryItem,
-          PrefetchHooks Function({bool categoryId, bool groceryLinesRefs})
+          PrefetchHooks Function({
+            bool categoryId,
+            bool groceryPricesRefs,
+            bool groceryLinesRefs,
+          })
         > {
   $$GroceryItemsTableTableManager(_$AppDatabase db, $GroceryItemsTable table)
     : super(
@@ -5327,13 +6158,19 @@ class $$GroceryItemsTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<int> categoryId = const Value.absent(),
                 Value<String> defaultUnit = const Value.absent(),
-                Value<int?> lastUnitPrice = const Value.absent(),
+                Value<int?> rate = const Value.absent(),
+                Value<DateTime?> rateUpdatedOn = const Value.absent(),
+                Value<double?> usualQty = const Value.absent(),
+                Value<bool> archived = const Value.absent(),
               }) => GroceryItemsCompanion(
                 id: id,
                 name: name,
                 categoryId: categoryId,
                 defaultUnit: defaultUnit,
-                lastUnitPrice: lastUnitPrice,
+                rate: rate,
+                rateUpdatedOn: rateUpdatedOn,
+                usualQty: usualQty,
+                archived: archived,
               ),
           createCompanionCallback:
               ({
@@ -5341,13 +6178,19 @@ class $$GroceryItemsTableTableManager
                 required String name,
                 required int categoryId,
                 Value<String> defaultUnit = const Value.absent(),
-                Value<int?> lastUnitPrice = const Value.absent(),
+                Value<int?> rate = const Value.absent(),
+                Value<DateTime?> rateUpdatedOn = const Value.absent(),
+                Value<double?> usualQty = const Value.absent(),
+                Value<bool> archived = const Value.absent(),
               }) => GroceryItemsCompanion.insert(
                 id: id,
                 name: name,
                 categoryId: categoryId,
                 defaultUnit: defaultUnit,
-                lastUnitPrice: lastUnitPrice,
+                rate: rate,
+                rateUpdatedOn: rateUpdatedOn,
+                usualQty: usualQty,
+                archived: archived,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -5358,10 +6201,15 @@ class $$GroceryItemsTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({categoryId = false, groceryLinesRefs = false}) {
+              ({
+                categoryId = false,
+                groceryPricesRefs = false,
+                groceryLinesRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
+                    if (groceryPricesRefs) db.groceryPrices,
                     if (groceryLinesRefs) db.groceryLines,
                   ],
                   addJoins:
@@ -5396,6 +6244,26 @@ class $$GroceryItemsTableTableManager
                       },
                   getPrefetchedDataCallback: (items) async {
                     return [
+                      if (groceryPricesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          GroceryItem,
+                          $GroceryItemsTable,
+                          GroceryPrice,
+                          $GroceryPricesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$GroceryItemsTableReferences
+                              ._groceryPricesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$GroceryItemsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).groceryPricesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'item_id',
+                          typedResults: items,
+                        ),
                       if (groceryLinesRefs)
                         await $_getPrefetchedDataByColumns<
                           GroceryItem,
@@ -5436,7 +6304,324 @@ typedef $$GroceryItemsTableProcessedTableManager =
       $$GroceryItemsTableUpdateCompanionBuilder,
       (GroceryItem, $$GroceryItemsTableReferences),
       GroceryItem,
-      PrefetchHooks Function({bool categoryId, bool groceryLinesRefs})
+      PrefetchHooks Function({
+        bool categoryId,
+        bool groceryPricesRefs,
+        bool groceryLinesRefs,
+      })
+    >;
+typedef $$GroceryPricesTableCreateCompanionBuilder =
+    GroceryPricesCompanion Function({
+      Value<int> id,
+      required int itemId,
+      required int price,
+      Value<String> unit,
+      required DateTime date,
+    });
+typedef $$GroceryPricesTableUpdateCompanionBuilder =
+    GroceryPricesCompanion Function({
+      Value<int> id,
+      Value<int> itemId,
+      Value<int> price,
+      Value<String> unit,
+      Value<DateTime> date,
+    });
+
+final class $$GroceryPricesTableReferences
+    extends BaseReferences<_$AppDatabase, $GroceryPricesTable, GroceryPrice> {
+  $$GroceryPricesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $GroceryItemsTable _itemIdTable(_$AppDatabase db) =>
+      db.groceryItems.createAlias('grocery_prices__item_id__grocery_items__id');
+
+  $$GroceryItemsTableProcessedTableManager get itemId {
+    final $_column = $_itemColumn<int>('item_id')!;
+
+    final manager = $$GroceryItemsTableTableManager(
+      $_db,
+      $_db.groceryItems,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_itemIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$GroceryPricesTableFilterComposer
+    extends Composer<_$AppDatabase, $GroceryPricesTable> {
+  $$GroceryPricesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get price => $composableBuilder(
+    column: $table.price,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get unit => $composableBuilder(
+    column: $table.unit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$GroceryItemsTableFilterComposer get itemId {
+    final $$GroceryItemsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.itemId,
+      referencedTable: $db.groceryItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GroceryItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.groceryItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$GroceryPricesTableOrderingComposer
+    extends Composer<_$AppDatabase, $GroceryPricesTable> {
+  $$GroceryPricesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get price => $composableBuilder(
+    column: $table.price,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get unit => $composableBuilder(
+    column: $table.unit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$GroceryItemsTableOrderingComposer get itemId {
+    final $$GroceryItemsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.itemId,
+      referencedTable: $db.groceryItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GroceryItemsTableOrderingComposer(
+            $db: $db,
+            $table: $db.groceryItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$GroceryPricesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $GroceryPricesTable> {
+  $$GroceryPricesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get price =>
+      $composableBuilder(column: $table.price, builder: (column) => column);
+
+  GeneratedColumn<String> get unit =>
+      $composableBuilder(column: $table.unit, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  $$GroceryItemsTableAnnotationComposer get itemId {
+    final $$GroceryItemsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.itemId,
+      referencedTable: $db.groceryItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GroceryItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.groceryItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$GroceryPricesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $GroceryPricesTable,
+          GroceryPrice,
+          $$GroceryPricesTableFilterComposer,
+          $$GroceryPricesTableOrderingComposer,
+          $$GroceryPricesTableAnnotationComposer,
+          $$GroceryPricesTableCreateCompanionBuilder,
+          $$GroceryPricesTableUpdateCompanionBuilder,
+          (GroceryPrice, $$GroceryPricesTableReferences),
+          GroceryPrice,
+          PrefetchHooks Function({bool itemId})
+        > {
+  $$GroceryPricesTableTableManager(_$AppDatabase db, $GroceryPricesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$GroceryPricesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$GroceryPricesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$GroceryPricesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> itemId = const Value.absent(),
+                Value<int> price = const Value.absent(),
+                Value<String> unit = const Value.absent(),
+                Value<DateTime> date = const Value.absent(),
+              }) => GroceryPricesCompanion(
+                id: id,
+                itemId: itemId,
+                price: price,
+                unit: unit,
+                date: date,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int itemId,
+                required int price,
+                Value<String> unit = const Value.absent(),
+                required DateTime date,
+              }) => GroceryPricesCompanion.insert(
+                id: id,
+                itemId: itemId,
+                price: price,
+                unit: unit,
+                date: date,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$GroceryPricesTable, GroceryPrice>(table),
+                  $$GroceryPricesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({itemId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (itemId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.itemId,
+                        referencedTable: $$GroceryPricesTableReferences
+                            ._itemIdTable(db),
+                        referencedColumn: $$GroceryPricesTableReferences
+                            ._itemIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$GroceryPricesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $GroceryPricesTable,
+      GroceryPrice,
+      $$GroceryPricesTableFilterComposer,
+      $$GroceryPricesTableOrderingComposer,
+      $$GroceryPricesTableAnnotationComposer,
+      $$GroceryPricesTableCreateCompanionBuilder,
+      $$GroceryPricesTableUpdateCompanionBuilder,
+      (GroceryPrice, $$GroceryPricesTableReferences),
+      GroceryPrice,
+      PrefetchHooks Function({bool itemId})
     >;
 typedef $$GroceryListsTableCreateCompanionBuilder =
     GroceryListsCompanion Function({
@@ -6383,6 +7568,153 @@ typedef $$BudgetsTableProcessedTableManager =
       Budget,
       PrefetchHooks Function()
     >;
+typedef $$AppSettingsTableCreateCompanionBuilder =
+    AppSettingsCompanion Function({
+      required String key,
+      required String value,
+      Value<int> rowid,
+    });
+typedef $$AppSettingsTableUpdateCompanionBuilder =
+    AppSettingsCompanion Function({
+      Value<String> key,
+      Value<String> value,
+      Value<int> rowid,
+    });
+
+class $$AppSettingsTableFilterComposer
+    extends Composer<_$AppDatabase, $AppSettingsTable> {
+  $$AppSettingsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AppSettingsTableOrderingComposer
+    extends Composer<_$AppDatabase, $AppSettingsTable> {
+  $$AppSettingsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AppSettingsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AppSettingsTable> {
+  $$AppSettingsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+
+  GeneratedColumn<String> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+}
+
+class $$AppSettingsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AppSettingsTable,
+          AppSetting,
+          $$AppSettingsTableFilterComposer,
+          $$AppSettingsTableOrderingComposer,
+          $$AppSettingsTableAnnotationComposer,
+          $$AppSettingsTableCreateCompanionBuilder,
+          $$AppSettingsTableUpdateCompanionBuilder,
+          (
+            AppSetting,
+            BaseReferences<_$AppDatabase, $AppSettingsTable, AppSetting>,
+          ),
+          AppSetting,
+          PrefetchHooks Function()
+        > {
+  $$AppSettingsTableTableManager(_$AppDatabase db, $AppSettingsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AppSettingsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AppSettingsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AppSettingsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> key = const Value.absent(),
+            Value<String> value = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => AppSettingsCompanion(key: key, value: value, rowid: rowid),
+          createCompanionCallback:
+              ({
+                required String key,
+                required String value,
+                Value<int> rowid = const Value.absent(),
+              }) => AppSettingsCompanion.insert(
+                key: key,
+                value: value,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AppSettingsTable, AppSetting>(table),
+                  BaseReferences<_$AppDatabase, $AppSettingsTable, AppSetting>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AppSettingsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AppSettingsTable,
+      AppSetting,
+      $$AppSettingsTableFilterComposer,
+      $$AppSettingsTableOrderingComposer,
+      $$AppSettingsTableAnnotationComposer,
+      $$AppSettingsTableCreateCompanionBuilder,
+      $$AppSettingsTableUpdateCompanionBuilder,
+      (
+        AppSetting,
+        BaseReferences<_$AppDatabase, $AppSettingsTable, AppSetting>,
+      ),
+      AppSetting,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -6397,10 +7729,14 @@ class $AppDatabaseManager {
       $$GroceryCategoriesTableTableManager(_db, _db.groceryCategories);
   $$GroceryItemsTableTableManager get groceryItems =>
       $$GroceryItemsTableTableManager(_db, _db.groceryItems);
+  $$GroceryPricesTableTableManager get groceryPrices =>
+      $$GroceryPricesTableTableManager(_db, _db.groceryPrices);
   $$GroceryListsTableTableManager get groceryLists =>
       $$GroceryListsTableTableManager(_db, _db.groceryLists);
   $$GroceryLinesTableTableManager get groceryLines =>
       $$GroceryLinesTableTableManager(_db, _db.groceryLines);
   $$BudgetsTableTableManager get budgets =>
       $$BudgetsTableTableManager(_db, _db.budgets);
+  $$AppSettingsTableTableManager get appSettings =>
+      $$AppSettingsTableTableManager(_db, _db.appSettings);
 }

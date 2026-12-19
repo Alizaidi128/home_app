@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -5,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/tokens.dart';
 import '../data/db/month.dart';
+import '../state/providers.dart' show glassProvider;
 import 'dates.dart';
 import 'widgets.dart';
 
@@ -49,7 +52,21 @@ class EmptyState extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
       child: Column(
         children: [
-          CategoryBadge(icon: icon, color: p.accent, size: 56),
+          Container(
+            width: 96,
+            height: 96,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(
+                colors: [
+                  p.accent.withValues(alpha: 0.16),
+                  p.accent.withValues(alpha: 0),
+                ],
+              ),
+            ),
+            child: CategoryBadge(icon: icon, color: p.accent, size: 58),
+          ),
           const SizedBox(height: 16),
           Text(title, style: context.text.titleMedium),
           if (message != null) ...[
@@ -106,12 +123,9 @@ class MonthSwitcher extends StatelessWidget {
             color: p.surface,
             shape: BoxShape.circle,
             border: Border.all(color: p.line),
+            boxShadow: Depth.card(p),
           ),
-          child: Icon(
-            icon,
-            size: 18,
-            color: onTap == null ? p.line : p.ink,
-          ),
+          child: Icon(icon, size: 18, color: onTap == null ? p.line : p.ink),
         ),
       ),
     );
@@ -171,6 +185,16 @@ class SelectChip extends StatelessWidget {
           color: selected ? p.accentSoft : p.surface,
           borderRadius: BorderRadius.circular(Radii.pill),
           border: Border.all(color: selected ? p.accent : p.line),
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: p.accent.withValues(alpha: 0.22),
+                    blurRadius: 14,
+                    spreadRadius: -4,
+                    offset: const Offset(0, 5),
+                  ),
+                ]
+              : null,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -260,7 +284,8 @@ class _AmountDialogState extends State<_AmountDialog> {
     super.dispose();
   }
 
-  void _submit() => Navigator.of(context).pop(int.tryParse(_controller.text.trim()));
+  void _submit() =>
+      Navigator.of(context).pop(int.tryParse(_controller.text.trim()));
 
   @override
   Widget build(BuildContext context) => AlertDialog(
@@ -318,22 +343,116 @@ Future<bool> confirmDialog(
 Future<T?> showFormSheet<T>(
   BuildContext context, {
   required WidgetBuilder builder,
-}) => showModalBottomSheet<T>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  constraints: const BoxConstraints(maxWidth: 520),
-  builder: (ctx) => Padding(
-    padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
-    child: SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-      child: builder(ctx),
+}) {
+  final blur = ProviderScope.containerOf(context).read(glassProvider);
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    useRootNavigator: true,
+    showDragHandle: false,
+    backgroundColor: Colors.transparent,
+    elevation: 0,
+    constraints: const BoxConstraints(maxWidth: 520),
+    builder: (ctx) => _SheetSurface(
+      blur: blur,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: builder(ctx),
+        ),
+      ),
     ),
-  ),
+  );
+}
+
+/// The look of every bottom sheet: rounded top, frosted when [blur] is on,
+/// with a drag handle.
+class _SheetSurface extends StatelessWidget {
+  const _SheetSurface({required this.blur, required this.child});
+  final bool blur;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    const radius = BorderRadius.vertical(top: Radius.circular(30));
+    Widget body = DecoratedBox(
+      decoration: BoxDecoration(
+        color: p.surface.withValues(alpha: blur ? (p.isDark ? 0.86 : 0.90) : 1),
+        borderRadius: radius,
+        border: Border.all(
+          color: p.isDark
+              ? const Color(0xFFFFFFFF).withValues(alpha: 0.10)
+              : p.line,
+        ),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 40,
+            height: 4,
+            margin: const EdgeInsets.symmetric(vertical: 12),
+            decoration: BoxDecoration(
+              color: p.line,
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+          Flexible(child: child),
+        ],
+      ),
+    );
+    if (blur) {
+      body = ClipRRect(
+        borderRadius: radius,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+          child: body,
+        ),
+      );
+    }
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: Depth.floating(p),
+      ),
+      child: body,
+    );
+  }
+}
+
+void showSnack(
+  BuildContext context,
+  String message, {
+  String? actionLabel,
+  VoidCallback? onAction,
+}) => showSnackOn(
+  ScaffoldMessenger.of(context),
+  message,
+  actionLabel: actionLabel,
+  onAction: onAction,
 );
 
-void showSnack(BuildContext context, String message) {
-  final m = ScaffoldMessenger.of(context);
+/// Like [showSnack] for a messenger fetched earlier, so it still works after
+/// the sheet or screen that asked for it has closed.
+void showSnackOn(
+  ScaffoldMessengerState m,
+  String message, {
+  String? actionLabel,
+  VoidCallback? onAction,
+}) {
   m.hideCurrentSnackBar();
-  m.showSnackBar(SnackBar(content: Text(message)));
+  m.showSnackBar(
+    SnackBar(
+      content: Text(message),
+      duration: onAction == null
+          ? const Duration(seconds: 4)
+          : const Duration(seconds: 8),
+      action: actionLabel == null || onAction == null
+          ? null
+          : SnackBarAction(label: actionLabel, onPressed: onAction),
+    ),
+  );
 }

@@ -39,27 +39,30 @@ class CategoryRepository {
     final clean = name.trim();
     if (clean.isEmpty) throw ArgumentError('Category name is empty');
     return _db.transaction(() async {
-      final existing = await (_db.select(
-        _db.categories,
-      )..where((c) => c.name.lower().equals(clean.toLowerCase()))).getSingleOrNull();
+      final existing =
+          await (_db.select(_db.categories)
+                ..where((c) => c.name.lower().equals(clean.toLowerCase())))
+              .getSingleOrNull();
       if (existing != null) {
-        await (_db.update(_db.categories)..where((c) => c.id.equals(existing.id)))
+        await (_db.update(_db.categories)
+              ..where((c) => c.id.equals(existing.id)))
             .write(const CategoriesCompanion(archived: Value(false)));
         return existing.id;
       }
       final maxOrder = _db.categories.sortOrder.max();
-      final top =
-          await (_db.selectOnly(_db.categories)..addColumns([maxOrder]))
-              .map((r) => r.read(maxOrder))
-              .getSingle();
-      return _db.into(_db.categories).insert(
-        CategoriesCompanion.insert(
-          name: clean,
-          icon: Value(icon),
-          colorIndex: Value(colorIndex),
-          sortOrder: Value((top ?? -1) + 1),
-        ),
-      );
+      final top = await (_db.selectOnly(
+        _db.categories,
+      )..addColumns([maxOrder])).map((r) => r.read(maxOrder)).getSingle();
+      return _db
+          .into(_db.categories)
+          .insert(
+            CategoriesCompanion.insert(
+              name: clean,
+              icon: Value(icon),
+              colorIndex: Value(colorIndex),
+              sortOrder: Value((top ?? -1) + 1),
+            ),
+          );
     });
   }
 

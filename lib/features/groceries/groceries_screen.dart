@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,6 +7,7 @@ import '../../app/motion.dart';
 import '../../app/tokens.dart';
 import '../../core/dates.dart';
 import '../../core/format.dart';
+import '../../core/swipe.dart';
 import '../../core/ui.dart';
 import '../../core/widgets.dart';
 import '../../data/db/month.dart';
@@ -18,7 +20,9 @@ class GroceriesScreen extends ConsumerWidget {
   const GroceriesScreen({super.key});
 
   Future<void> _copyLast(BuildContext context, WidgetRef ref, Month m) async {
-    final n = await ref.read(groceryRepositoryProvider).copyFromPreviousMonth(m);
+    final n = await ref
+        .read(groceryRepositoryProvider)
+        .copyFromPreviousMonth(m);
     if (!context.mounted) return;
     showSnack(
       context,
@@ -28,29 +32,26 @@ class GroceriesScreen extends ConsumerWidget {
     );
   }
 
+  Future<void> _startUsual(BuildContext context, WidgetRef ref, Month m) async {
+    final n = await ref.read(groceryRepositoryProvider).fillFromUsualList(m);
+    if (!context.mounted) return;
+    showSnack(
+      context,
+      n == 0
+          ? 'Your usual items are already on this list.'
+          : 'Added $n usual ${n == 1 ? 'item' : 'items'} with their rates',
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final now = ref.watch(nowProvider);
     final month = ref.watch(groceryMonthProvider);
+    final usual = ref.watch(_hasUsualListProvider);
     final list = ref.watch(groceryListProvider(month));
 
-    Widget action(IconData icon, String label, VoidCallback onTap) => Semantics(
-      button: true,
-      label: label,
-      child: Pressable(
-        onTap: onTap,
-        child: Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: context.palette.surface,
-            shape: BoxShape.circle,
-            border: Border.all(color: context.palette.line),
-          ),
-          child: Icon(icon, size: 20, color: context.palette.ink),
-        ),
-      ),
-    );
+    Widget action(IconData icon, String label, VoidCallback onTap) =>
+        CircleAction(icon: icon, label: label, onTap: onTap);
 
     return PageBody(
       maxWidth: 760,
@@ -62,30 +63,22 @@ class GroceriesScreen extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               action(
+                LucideIcons.tag,
+                'Rate list',
+                () => context.push('/groceries/rates'),
+              ),
+              const SizedBox(width: 10),
+              action(
                 LucideIcons.copy,
                 "Copy last month's list",
                 () => _copyLast(context, ref, month),
               ),
               const SizedBox(width: 10),
-              Semantics(
-                button: true,
+              CircleAction(
+                icon: LucideIcons.plus,
                 label: 'Add item',
-                child: Pressable(
-                  onTap: () => showAddGroceryItemSheet(context, month),
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: context.palette.accent,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      LucideIcons.plus,
-                      size: 22,
-                      color: context.palette.surface,
-                    ),
-                  ),
-                ),
+                solid: true,
+                onTap: () => showAddGroceryItemSheet(context, month),
               ),
             ],
           ),
@@ -100,11 +93,18 @@ class GroceriesScreen extends ConsumerWidget {
         AsyncView(
           list,
           data: (l) => l == null
-              ? _Empty(month: month, onCopy: () => _copyLast(context, ref, month))
+              ? _Empty(
+                  month: month,
+                  hasUsual: usual,
+                  onCopy: () => _copyLast(context, ref, month),
+                  onUsual: () => _startUsual(context, ref, month),
+                )
               : _Lines(
                   listId: l.id,
                   month: month,
+                  hasUsual: usual,
                   onCopy: () => _copyLast(context, ref, month),
+                  onUsual: () => _startUsual(context, ref, month),
                 ),
         ),
       ],
@@ -112,24 +112,46 @@ class GroceriesScreen extends ConsumerWidget {
   }
 }
 
+/// True while at least one item in the rate list has a usual quantity.
+final _hasUsualListProvider = Provider<bool>(
+  (ref) =>
+      ref.watch(rateListProvider).value?.any((r) => r.item.usualQty != null) ??
+      false,
+);
+
 class _Empty extends StatelessWidget {
-  const _Empty({required this.month, required this.onCopy});
+  const _Empty({
+    required this.month,
+    required this.hasUsual,
+    required this.onCopy,
+    required this.onUsual,
+  });
   final Month month;
+  final bool hasUsual;
   final VoidCallback onCopy;
+  final VoidCallback onUsual;
 
   @override
   Widget build(BuildContext context) => EmptyState(
     icon: LucideIcons.shoppingCart,
     title: 'No list for ${monthName(month)} yet',
-    message: 'Start from last time or add items one by one.',
+    message: hasUsual
+        ? 'Start from your usual list, copy last month, or add items one by one.'
+        : 'Start from last time or add items one by one.',
     actions: [
+      if (hasUsual)
+        FilledButton(
+          style: FilledButton.styleFrom(minimumSize: const Size(150, 46)),
+          onPressed: onUsual,
+          child: const Text('Start from my usual list'),
+        ),
       OutlinedButton(
         style: OutlinedButton.styleFrom(minimumSize: const Size(150, 46)),
         onPressed: onCopy,
         child: const Text("Copy last month's list"),
       ),
-      FilledButton(
-        style: FilledButton.styleFrom(minimumSize: const Size(120, 46)),
+      OutlinedButton(
+        style: OutlinedButton.styleFrom(minimumSize: const Size(120, 46)),
         onPressed: () => showAddGroceryItemSheet(context, month),
         child: const Text('Add item'),
       ),
@@ -141,18 +163,58 @@ class _Lines extends ConsumerWidget {
   const _Lines({
     required this.listId,
     required this.month,
+    required this.hasUsual,
     required this.onCopy,
+    required this.onUsual,
   });
   final int listId;
   final Month month;
+  final bool hasUsual;
   final VoidCallback onCopy;
+  final VoidCallback onUsual;
+
+  /// Swipe-to-delete, with an Undo that puts the line back as it was.
+  Future<void> _deleteLine(
+    BuildContext context,
+    WidgetRef ref,
+    GroceryLineView v,
+  ) async {
+    final repo = ref.read(groceryRepositoryProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    final l = v.line;
+    await repo.deleteLine(l.id);
+    showSnackOn(
+      messenger,
+      'Removed ${v.item.name}',
+      actionLabel: 'Undo',
+      onAction: () async {
+        final id = await repo.addLine(
+          listId: l.listId,
+          itemId: l.itemId,
+          qty: l.qty,
+          unit: l.unit,
+          estUnitPrice: l.estUnitPrice,
+          store: l.store,
+          notes: l.notes,
+        );
+        if (l.bought) await repo.setBought(id, true, actualPaid: l.actualPaid);
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return AsyncView(
       ref.watch(groceryLinesProvider(listId)),
       data: (lines) {
-        if (lines.isEmpty) return _Empty(month: month, onCopy: onCopy);
+        if (lines.isEmpty) {
+          return _Empty(
+            month: month,
+            hasUsual: hasUsual,
+            onCopy: onCopy,
+            onUsual: onUsual,
+          );
+        }
 
         final t = GroceryTotals.of(lines);
         final groups = <int, List<GroceryLineView>>{};
@@ -202,12 +264,25 @@ class _Lines extends ConsumerWidget {
                 child: Column(
                   children: [
                     for (final v in entry.value)
-                      _GroceryRow(
-                        view: v,
-                        onToggle: () => ref
-                            .read(groceryRepositoryProvider)
-                            .setBought(v.line.id, !v.line.bought),
-                        onEdit: () => showGroceryLineSheet(context, v),
+                      SwipeRow(
+                        id: 'line-${v.line.id}',
+                        right: SwipeAction(
+                          label: v.line.bought ? 'Not bought' : 'Bought',
+                          icon: v.line.bought
+                              ? LucideIcons.undo2
+                              : LucideIcons.check,
+                          onTriggered: () => ref
+                              .read(groceryRepositoryProvider)
+                              .setBought(v.line.id, !v.line.bought),
+                        ),
+                        onDelete: () => _deleteLine(context, ref, v),
+                        child: _GroceryRow(
+                          view: v,
+                          onToggle: () => ref
+                              .read(groceryRepositoryProvider)
+                              .setBought(v.line.id, !v.line.bought),
+                          onEdit: () => showGroceryLineSheet(context, v),
+                        ),
                       ),
                   ],
                 ),

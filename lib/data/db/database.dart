@@ -4,6 +4,8 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../starter_catalogue.dart';
+import 'schema_versions.dart';
 import 'tables.dart';
 
 part 'database.g.dart';
@@ -15,13 +17,20 @@ part 'database.g.dart';
     Bills,
     GroceryCategories,
     GroceryItems,
+    GroceryPrices,
     GroceryLists,
     GroceryLines,
     Budgets,
+    AppSettings,
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase(super.connection);
+  /// [seedStarterCatalogue] fills a brand-new database with Ali's grocery
+  /// groups, items and rates (see `starter_catalogue.dart`). Tests that want
+  /// an empty catalogue pass false.
+  AppDatabase(super.connection, {this.seedStarterCatalogue = true});
+
+  final bool seedStarterCatalogue;
 
   /// The real database: `home.sqlite`, opened on a background isolate so
   /// queries never block the UI thread.
@@ -66,16 +75,51 @@ class AppDatabase extends _$AppDatabase {
   //   dart run drift_dev schema steps drift_schemas/ lib/data/db/schema_versions.dart
   // and add the step to onUpgrade below.
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
       await _seedDefaults();
+      if (seedStarterCatalogue) await applyStarterCatalogue(this);
     },
-    // No upgrades yet (version 1 is the first release of the schema).
-    onUpgrade: (m, from, to) async {},
+    onUpgrade: (m, from, to) async {
+      await m.runMigrationSteps(
+        from: from,
+        to: to,
+        steps: migrationSteps(
+          // Schema 2: the grocery rate list. The old "last price paid"
+          // column becomes the item's rate; items gain a rate date, a usual
+          // quantity and a hide flag; price history gets its own table.
+          from1To2: (m, schema) async {
+            await m.renameColumn(
+              schema.groceryItems,
+              'last_unit_price',
+              schema.groceryItems.rate,
+            );
+            await m.addColumn(
+              schema.groceryItems,
+              schema.groceryItems.rateUpdatedOn,
+            );
+            await m.addColumn(
+              schema.groceryItems,
+              schema.groceryItems.usualQty,
+            );
+            await m.addColumn(
+              schema.groceryItems,
+              schema.groceryItems.archived,
+            );
+            await m.createTable(schema.groceryPrices);
+          },
+          // Schema 3: a small key/value table for app preferences.
+          from2To3: (m, schema) async {
+            await m.createTable(schema.appSettings);
+          },
+        ),
+      );
+      if (from < 2 && seedStarterCatalogue) await applyStarterCatalogue(this);
+    },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },
@@ -92,10 +136,6 @@ class AppDatabase extends _$AppDatabase {
             sortOrder: Value(i),
           ),
       ]);
-      b.insertAll(groceryCategories, [
-        for (final (i, n) in _defaultGroceryCategories.indexed)
-          GroceryCategoriesCompanion.insert(name: n, sortOrder: Value(i)),
-      ]);
     });
   }
 }
@@ -108,13 +148,4 @@ const _defaultCategories = <(String, String, int)>[
   ('Transport', 'car', 3),
   ('Dining', 'utensils', 1),
   ('Other', 'ellipsis', 3),
-];
-
-const _defaultGroceryCategories = <String>[
-  'Vegetables',
-  'Fruits',
-  'Meat',
-  'Dairy and eggs',
-  'Pantry',
-  'Baby and care',
 ];

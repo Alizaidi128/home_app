@@ -47,17 +47,19 @@ class BillRepository {
   }) {
     final clean = _check(name, amount);
     final due = dayOf(dueDate);
-    return _db.into(_db.bills).insert(
-      BillsCompanion.insert(
-        name: clean,
-        amount: amount,
-        categoryId: categoryId,
-        dueDate: due,
-        icon: Value(icon),
-        repeat: Value(repeat.index),
-        dueDay: Value(due.day),
-      ),
-    );
+    return _db
+        .into(_db.bills)
+        .insert(
+          BillsCompanion.insert(
+            name: clean,
+            amount: amount,
+            categoryId: categoryId,
+            dueDate: due,
+            icon: Value(icon),
+            repeat: Value(repeat.index),
+            dueDay: Value(due.day),
+          ),
+        );
   }
 
   Future<void> edit(
@@ -100,18 +102,23 @@ class BillRepository {
         final paidAmount = amount ?? bill.amount;
         if (paidAmount <= 0) throw ArgumentError('Amount must be above zero');
 
-        final expenseId = await _db.into(_db.expenses).insert(
-          ExpensesCompanion.insert(
-            title: bill.name,
-            categoryId: bill.categoryId,
-            amount: paidAmount,
-            date: paid,
-            billId: Value(bill.id),
-          ),
-        );
+        final expenseId = await _db
+            .into(_db.expenses)
+            .insert(
+              ExpensesCompanion.insert(
+                title: bill.name,
+                categoryId: bill.categoryId,
+                amount: paidAmount,
+                date: paid,
+                billId: Value(bill.id),
+              ),
+            );
 
         final monthly = bill.repeat == BillRepeat.monthly.index;
-        final nextDue = dateInMonth(Month.fromDate(bill.dueDate).next, bill.dueDay);
+        final nextDue = dateInMonth(
+          Month.fromDate(bill.dueDate).next,
+          bill.dueDay,
+        );
         await (_db.update(_db.bills)..where((b) => b.id.equals(bill.id))).write(
           BillsCompanion(
             lastPaidOn: Value(paid),

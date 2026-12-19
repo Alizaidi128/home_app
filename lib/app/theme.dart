@@ -63,15 +63,22 @@ ThemeData buildTheme(Brightness brightness) {
       },
     ),
     filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(
-        backgroundColor: p.accent,
-        foregroundColor: isLight ? Colors.white : p.ground,
-        minimumSize: const Size.fromHeight(54),
-        textStyle: textTheme.labelLarge!.copyWith(fontSize: 16),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Radii.input + 2),
-        ),
-      ),
+      style:
+          FilledButton.styleFrom(
+            backgroundColor: p.accent,
+            foregroundColor: isLight ? Colors.white : p.ground,
+            minimumSize: const Size.fromHeight(54),
+            shadowColor: p.accent.withValues(alpha: 0.45),
+            textStyle: textTheme.labelLarge!.copyWith(fontSize: 16),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(Radii.input + 2),
+            ),
+          ).copyWith(
+            // A raised button; a disabled one lies flat.
+            elevation: WidgetStateProperty.resolveWith(
+              (s) => s.contains(WidgetState.disabled) ? 0 : 3,
+            ),
+          ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
@@ -97,9 +104,10 @@ ThemeData buildTheme(Brightness brightness) {
     dialogTheme: DialogThemeData(
       backgroundColor: p.surface,
       surfaceTintColor: Colors.transparent,
-      elevation: 0,
+      elevation: 18,
+      shadowColor: p.shadow.withValues(alpha: 0.5),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(Radii.card),
+        borderRadius: BorderRadius.circular(Radii.card + 4),
         side: BorderSide(color: p.line),
       ),
       titleTextStyle: textTheme.titleLarge,

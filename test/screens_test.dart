@@ -1,5 +1,6 @@
-import 'dart:ui' show Size;
+import 'dart:ui' show Offset, Size;
 
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:home_app/core/format.dart';
 import 'package:home_app/core/widgets.dart';
@@ -17,34 +18,41 @@ Finder inDialog(Finder f) =>
 
 void main() {
   group('Home', () {
-    testWidgets('shows real numbers: left, per day, where it went, due, recent', (
+    testWidgets(
+      'shows real numbers: left, per day, where it went, due, recent',
+      (tester) async {
+        final h = await harness(tester);
+        await h.seed();
+        await h.open('/home', size: phoneTall);
+
+        // December so far: 65000 + 6850 + 780 + 8400 = 81,030 of 1,80,000.
+        expect(find.text('Left this month'), findsOneWidget);
+        expect(find.text(pkr(98970)), findsOneWidget);
+        expect(find.text('${pkr(81030)} of ${pkr(180000)}'), findsOneWidget);
+        // 13 days left including today.
+        expect(find.text('${pkr(98970 / 13)} / day'), findsOneWidget);
+
+        expect(find.text('Electricity'), findsOneWidget); // due soon
+        expect(find.text('In 2 days'), findsOneWidget);
+        expect(find.text('Where it went'), findsOneWidget);
+        expect(find.text('Imtiaz Super Market'), findsOneWidget); // recent
+        // Last month's expense is not part of this month's numbers.
+        expect(find.text('Old November lunch'), findsNothing);
+      },
+    );
+
+    testWidgets('empty database: helpful empty states, no budget', (
       tester,
     ) async {
       final h = await harness(tester);
-      await h.seed();
       await h.open('/home', size: phoneTall);
-
-      // December so far: 65000 + 6850 + 780 + 8400 = 81,030 of 1,80,000.
-      expect(find.text('Left this month'), findsOneWidget);
-      expect(find.text(pkr(98970)), findsOneWidget);
-      expect(find.text('${pkr(81030)} of ${pkr(180000)}'), findsOneWidget);
-      // 13 days left including today.
-      expect(find.text('${pkr(98970 / 13)} / day'), findsOneWidget);
-
-      expect(find.text('Electricity'), findsOneWidget); // due soon
-      expect(find.text('In 2 days'), findsOneWidget);
-      expect(find.text('Where it went'), findsOneWidget);
-      expect(find.text('Imtiaz Super Market'), findsOneWidget); // recent
-      // Last month's expense is not part of this month's numbers.
-      expect(find.text('Old November lunch'), findsNothing);
-    });
-
-    testWidgets('empty database: helpful empty states, no budget', (tester) async {
-      final h = await harness(tester);
-      await h.open('/home');
+      expect(find.text('Get started'), findsOneWidget);
 
       expect(find.text('Spent this month'), findsOneWidget);
-      expect(find.text('Set a monthly budget to see what is left.'), findsOneWidget);
+      expect(
+        find.text('Set a monthly budget to see what is left.'),
+        findsOneWidget,
+      );
       expect(find.text('No spending yet this month.'), findsOneWidget);
       expect(find.textContaining('Nothing due'), findsOneWidget);
       expect(find.textContaining('No expenses yet'), findsOneWidget);
@@ -61,10 +69,15 @@ void main() {
 
       expect(find.text('Left this month'), findsOneWidget);
       expect(find.text(pkr(200000)), findsOneWidget);
-      expect(await h.run(() => h.budgets.watchFor(const Month(2026, 12)).first), 200000);
+      expect(
+        await h.run(() => h.budgets.watchFor(const Month(2026, 12)).first),
+        200000,
+      );
     });
 
-    testWidgets('over budget says so instead of showing a negative', (tester) async {
+    testWidgets('over budget says so instead of showing a negative', (
+      tester,
+    ) async {
       final h = await harness(tester);
       await h.seed();
       await h.run(() => h.budgets.setFor(const Month(2026, 12), 50000));
@@ -86,16 +99,18 @@ void main() {
     testWidgets('the + button opens Add expense on a phone', (tester) async {
       final h = await harness(tester);
       await h.open('/home');
-      await tester.tap(find.byIcon(LucideIcons.plus));
+      await tester.tap(find.byTooltip('Add expense'));
       await h.settle();
       expect(find.text('Add expense'), findsOneWidget);
     });
   });
 
   group('Add and edit expense', () {
-    testWidgets('adds an expense with title, category and amount', (tester) async {
+    testWidgets('adds an expense with title, category and amount', (
+      tester,
+    ) async {
       final h = await harness(tester);
-      await h.open('/home');
+      await h.open('/home', size: phoneTall);
       await h.push('/add');
 
       // Needs an amount and a category before it can be saved.
@@ -123,7 +138,9 @@ void main() {
       expect(find.text('Fruit'), findsOneWidget);
     });
 
-    testWidgets('a blank title falls back to the category name', (tester) async {
+    testWidgets('a blank title falls back to the category name', (
+      tester,
+    ) async {
       final h = await harness(tester);
       await h.open('/home');
       await h.push('/add');
@@ -147,10 +164,75 @@ void main() {
       for (var i = 0; i < 5; i++) {
         await h.tapText('00'); // the fifth would be a 11th digit
       }
-      expect(find.text('Rs 70,00,00,000'), findsOneWidget); // capped at 9 digits
+      expect(
+        find.text('Rs 70,00,00,000'),
+        findsOneWidget,
+      ); // capped at 9 digits
       await tester.tap(find.byIcon(LucideIcons.delete));
       await h.settle();
       expect(find.text('Rs 7,00,00,000'), findsOneWidget);
+    });
+
+    testWidgets('keyboard types the amount; Enter saves; Esc closes', (
+      tester,
+    ) async {
+      final h = await harness(tester);
+      await h.open('/home');
+      await h.push('/add');
+
+      // Digits work straight away, without clicking anything first.
+      await tester.sendKeyEvent(LogicalKeyboardKey.digit1);
+      await tester.sendKeyEvent(LogicalKeyboardKey.digit2);
+      await tester.sendKeyEvent(LogicalKeyboardKey.numpad5);
+      await tester.pump();
+      expect(find.text('Rs 125'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+      await tester.pump();
+      expect(find.text('Rs 12'), findsOneWidget);
+
+      // Enter does nothing until a category is chosen.
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await h.settle();
+      expect(find.text('Add expense'), findsOneWidget);
+      expect(await h.run(() => h.db.select(h.db.expenses).get()), isEmpty);
+
+      await h.tapText('Dining');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await h.settle();
+      final e = (await h.run(() => h.db.select(h.db.expenses).get())).single;
+      expect((e.title, e.amount), ('Dining', 12));
+      expect(find.text('Add expense'), findsNothing);
+
+      // Esc closes without saving.
+      await h.push('/add');
+      await tester.sendKeyEvent(LogicalKeyboardKey.digit9);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await h.settle();
+      expect(find.text('Add expense'), findsNothing);
+      expect(await h.run(() => h.db.select(h.db.expenses).get()), hasLength(1));
+    });
+
+    testWidgets('typing in the title field does not change the amount', (
+      tester,
+    ) async {
+      final h = await harness(tester);
+      await h.open('/home');
+      await h.push('/add');
+      await tester.sendKeyEvent(LogicalKeyboardKey.digit4);
+
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.digit7);
+      await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+      await tester.pump();
+      expect(find.text('Rs 4'), findsOneWidget);
+
+      // Clicking elsewhere gives the keys back to the amount.
+      await tester.tapAt(const Offset(350, 40));
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.digit2);
+      await tester.pump();
+      expect(find.text('Rs 42'), findsOneWidget);
     });
 
     testWidgets('edits an expense from the Spending list', (tester) async {
@@ -239,7 +321,10 @@ void main() {
 
       expect(find.text('Still to pay'), findsOneWidget);
       expect(find.text('${pkr(76900)} across 3 bills'), findsOneWidget);
-      expect(find.textContaining('In 2 days  ·  21 Dec  ·  monthly'), findsOneWidget);
+      expect(
+        find.textContaining('In 2 days  ·  21 Dec  ·  monthly'),
+        findsOneWidget,
+      );
       expect(find.textContaining('In 4 days  ·  23 Dec'), findsOneWidget);
     });
 
@@ -251,10 +336,15 @@ void main() {
       await h.open('/bills');
 
       final electricityCard = find.widgetWithText(AppCard, 'Electricity');
-      await tester.tap(find.descendant(of: electricityCard, matching: find.text('Paid')));
+      await tester.tap(
+        find.descendant(of: electricityCard, matching: find.text('Paid')),
+      );
       await h.settle();
       expect(find.text('Pay Electricity'), findsOneWidget);
-      expect(find.text('8400'), findsOneWidget); // prefilled with the usual amount
+      expect(
+        find.text('8400'),
+        findsOneWidget,
+      ); // prefilled with the usual amount
       await tester.enterText(inDialog(find.byType(TextField)), '8650');
       await h.tapText('Mark paid');
 
@@ -274,7 +364,9 @@ void main() {
       expect(find.text(pkr(8650)), findsOneWidget);
     });
 
-    testWidgets('cancelling the payment dialog changes nothing', (tester) async {
+    testWidgets('cancelling the payment dialog changes nothing', (
+      tester,
+    ) async {
       final h = await harness(tester);
       await h.seed();
       await h.open('/bills');
@@ -286,7 +378,12 @@ void main() {
       );
       await h.settle();
       await h.tapText('Cancel');
-      expect(await h.run(() => h.bills.watchPaymentsInMonth(const Month(2026, 12)).first), isEmpty);
+      expect(
+        await h.run(
+          () => h.bills.watchPaymentsInMonth(const Month(2026, 12)).first,
+        ),
+        isEmpty,
+      );
     });
 
     testWidgets('adds a bill with the form', (tester) async {
@@ -331,7 +428,8 @@ void main() {
       await h.tapText('Internet');
       await h.tapText('Delete bill');
       await h.tapText('Delete');
-      final names = (await h.run(() => h.db.select(h.db.bills).get())).map((b) => b.name);
+      final names = (await h.run(() => h.db.select(h.db.bills).get()))
+          .map((b) => b.name);
       expect(names, isNot(contains('Internet')));
     });
   });
@@ -347,7 +445,7 @@ void main() {
       // Actual for bought lines (380 + milk's 1000 estimate) over the estimate.
       expect(find.text('${pkr(1380)} / ${pkr(1810)}'), findsOneWidget);
       expect(find.text('VEGETABLES'), findsOneWidget);
-      expect(find.text('DAIRY AND EGGS'), findsOneWidget);
+      expect(find.text('DAIRY & EGGS'), findsOneWidget);
       expect(find.text('2 kg'), findsOneWidget);
     });
 
@@ -369,7 +467,9 @@ void main() {
       semantics.dispose();
     });
 
-    testWidgets('entering what you actually paid marks it bought', (tester) async {
+    testWidgets('entering what you actually paid marks it bought', (
+      tester,
+    ) async {
       final h = await harness(tester);
       await h.seed();
       await h.open('/groceries');
@@ -382,13 +482,17 @@ void main() {
       final lines = await h.run(() => h.db.select(h.db.groceryLines).get());
       final items = await h.run(() => h.db.select(h.db.groceryItems).get());
       final potato = items.firstWhere((i) => i.name == 'Potato');
-      final line = lines.firstWhere((l) => l.itemId == potato.id && l.listId == 2);
+      final line = lines.firstWhere(
+        (l) => l.itemId == potato.id && l.listId == 2,
+      );
       expect((line.actualPaid, line.bought), (420, true));
-      expect(potato.lastUnitPrice, 140); // 420 / 3 kg
+      expect(potato.rate, 150); // not changed silently
       expect(find.text('3 of 3 bought'), findsOneWidget);
     });
 
-    testWidgets('typing a new item creates it in a chosen group', (tester) async {
+    testWidgets('typing a new item creates it in a chosen group', (
+      tester,
+    ) async {
       final h = await harness(tester);
       await h.seed();
       await h.open('/groceries');
@@ -403,7 +507,7 @@ void main() {
       await tester.enterText(h.field('Item'), 'Basmati rice');
       await h.settle();
       expect(find.text('New item. Which group?'), findsOneWidget);
-      await h.tapText('Pantry');
+      await h.tapText('Staples');
       await tester.enterText(h.field('Unit'), 'kg');
       await tester.enterText(h.field('Estimated price per unit'), '420');
       await h.settle();
@@ -411,17 +515,20 @@ void main() {
 
       final item = (await h.run(() => h.db.select(h.db.groceryItems).get()))
           .firstWhere((i) => i.name == 'Basmati rice');
-      final pantry = (await h.run(() => h.db.select(h.db.groceryCategories).get()))
-          .firstWhere((g) => g.name == 'Pantry');
+      final pantry = (await h.run(
+        () => h.db.select(h.db.groceryCategories).get(),
+      )).firstWhere((g) => g.name == 'Staples');
       expect(item.categoryId, pantry.id);
       final line = (await h.run(() => h.db.select(h.db.groceryLines).get()))
           .firstWhere((l) => l.itemId == item.id);
       expect((line.qty, line.unit, line.estUnitPrice), (1.0, 'kg', 420));
       expect(find.text('Basmati rice'), findsOneWidget);
-      expect(find.text('PANTRY'), findsOneWidget);
+      expect(find.text('STAPLES'), findsOneWidget);
     });
 
-    testWidgets('picking an existing item reuses it and its group', (tester) async {
+    testWidgets('picking an existing item reuses it and its group', (
+      tester,
+    ) async {
       final h = await harness(tester);
       await h.seed();
       await h.open('/groceries');
@@ -435,41 +542,50 @@ void main() {
       await tester.enterText(h.field('Item'), 'oni');
       await h.settle();
       await h.tapText('Onion', last: true); // the suggestion chip
-      expect(find.text('Group: Vegetables'), findsOneWidget);
+      expect(find.textContaining('Group: Vegetables'), findsOneWidget);
       await h.tapText('Add to December list');
 
-      expect(await h.run(() => h.db.select(h.db.groceryItems).get()), hasLength(3));
-      expect(await h.run(() => h.db.select(h.db.groceryLines).get()), hasLength(7));
+      expect(
+        await h.run(() => h.db.select(h.db.groceryItems).get()),
+        hasLength(3),
+      );
+      expect(
+        await h.run(() => h.db.select(h.db.groceryLines).get()),
+        hasLength(7),
+      );
     });
 
-    testWidgets('copy last month fills an empty month; nothing earlier says so', (
+    testWidgets(
+      'copy last month fills an empty month; nothing earlier says so',
+      (tester) async {
+        final h = await harness(tester);
+        await h.seed();
+        await h.open('/groceries');
+
+        await tester.tap(find.byIcon(LucideIcons.chevronRight)); // January 2027
+        await h.settle();
+        expect(find.text('No list for January yet'), findsOneWidget);
+        await h.tapText("Copy last month's list");
+
+        expect(find.text('0 of 3 bought'), findsOneWidget); // ticks are reset
+        expect(find.textContaining('Copied 3 items'), findsOneWidget);
+        expect(find.text('Onion'), findsOneWidget);
+
+        // Before any list exists there is nothing to copy.
+        for (var i = 0; i < 3; i++) {
+          // January -> December -> November -> October
+          await tester.tap(find.byIcon(LucideIcons.chevronLeft));
+          await h.settle();
+        }
+        expect(find.text('No list for October yet'), findsOneWidget);
+        await h.tapText("Copy last month's list");
+        expect(find.textContaining('Nothing to copy'), findsOneWidget);
+      },
+    );
+
+    testWidgets('removing a line keeps the item in the catalogue', (
       tester,
     ) async {
-      final h = await harness(tester);
-      await h.seed();
-      await h.open('/groceries');
-
-      await tester.tap(find.byIcon(LucideIcons.chevronRight)); // January 2027
-      await h.settle();
-      expect(find.text('No list for January yet'), findsOneWidget);
-      await h.tapText("Copy last month's list");
-
-      expect(find.text('0 of 3 bought'), findsOneWidget); // ticks are reset
-      expect(find.textContaining('Copied 3 items'), findsOneWidget);
-      expect(find.text('Onion'), findsOneWidget);
-
-      // Before any list exists there is nothing to copy.
-      for (var i = 0; i < 3; i++) {
-        // January -> December -> November -> October
-        await tester.tap(find.byIcon(LucideIcons.chevronLeft));
-        await h.settle();
-      }
-      expect(find.text('No list for October yet'), findsOneWidget);
-      await h.tapText("Copy last month's list");
-      expect(find.textContaining('Nothing to copy'), findsOneWidget);
-    });
-
-    testWidgets('removing a line keeps the item in the catalogue', (tester) async {
       final h = await harness(tester);
       await h.seed();
       await h.open('/groceries');

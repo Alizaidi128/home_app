@@ -15,15 +15,14 @@ class ExpenseRepository {
 
   JoinedSelectStatement<HasResultSet, dynamic> _inMonth(Month m) =>
       _db.select(_db.expenses).join([
-          innerJoin(
-            _db.categories,
-            _db.categories.id.equalsExp(_db.expenses.categoryId),
-          ),
-        ])
-        ..where(
-          _db.expenses.date.isBiggerOrEqualValue(m.start) &
-              _db.expenses.date.isSmallerThanValue(m.end),
-        );
+        innerJoin(
+          _db.categories,
+          _db.categories.id.equalsExp(_db.expenses.categoryId),
+        ),
+      ])..where(
+        _db.expenses.date.isBiggerOrEqualValue(m.start) &
+            _db.expenses.date.isSmallerThanValue(m.end),
+      );
 
   /// Newest first (by date, then by entry order).
   Stream<List<ExpenseWithCategory>> watchMonth(Month m) {
@@ -45,17 +44,18 @@ class ExpenseRepository {
 
   /// The latest [limit] expenses of any month, newest first.
   Stream<List<ExpenseWithCategory>> watchRecent({int limit = 4}) {
-    final q = _db.select(_db.expenses).join([
-      innerJoin(
-        _db.categories,
-        _db.categories.id.equalsExp(_db.expenses.categoryId),
-      ),
-    ])
-      ..orderBy([
-        OrderingTerm.desc(_db.expenses.date),
-        OrderingTerm.desc(_db.expenses.id),
-      ])
-      ..limit(limit);
+    final q =
+        _db.select(_db.expenses).join([
+            innerJoin(
+              _db.categories,
+              _db.categories.id.equalsExp(_db.expenses.categoryId),
+            ),
+          ])
+          ..orderBy([
+            OrderingTerm.desc(_db.expenses.date),
+            OrderingTerm.desc(_db.expenses.id),
+          ])
+          ..limit(limit);
     return q.watch().map(
       (rows) => [
         for (final r in rows)
@@ -108,15 +108,17 @@ class ExpenseRepository {
     String? note,
   }) {
     final clean = _check(title, amount);
-    return _db.into(_db.expenses).insert(
-      ExpensesCompanion.insert(
-        title: clean,
-        categoryId: categoryId,
-        amount: amount,
-        date: dayOf(date),
-        note: Value(_blankToNull(note)),
-      ),
-    );
+    return _db
+        .into(_db.expenses)
+        .insert(
+          ExpensesCompanion.insert(
+            title: clean,
+            categoryId: categoryId,
+            amount: amount,
+            date: dayOf(date),
+            note: Value(_blankToNull(note)),
+          ),
+        );
   }
 
   Future<void> edit(

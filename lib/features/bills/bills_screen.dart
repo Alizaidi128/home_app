@@ -8,6 +8,7 @@ import '../../app/tokens.dart';
 import '../../core/dates.dart';
 import '../../core/format.dart';
 import '../../core/icons.dart';
+import '../../core/swipe.dart';
 import '../../core/ui.dart';
 import '../../core/widgets.dart';
 import '../../data/db/database.dart';
@@ -55,25 +56,11 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
         ScreenHeader(
           subtitle: _paid ? 'Paid this month' : 'Still to pay',
           title: 'Bills',
-          trailing: Semantics(
-            button: true,
+          trailing: CircleAction(
+            icon: LucideIcons.plus,
             label: 'Add bill',
-            child: Pressable(
-              onTap: () => showBillSheet(context),
-              child: Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: context.palette.accent,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  LucideIcons.plus,
-                  size: 22,
-                  color: context.palette.surface,
-                ),
-              ),
-            ),
+            solid: true,
+            onTap: () => showBillSheet(context),
           ),
         ).reveal(context, 0),
         _Segmented(
@@ -110,7 +97,8 @@ class _UpcomingList extends ConsumerWidget {
           return EmptyState(
             icon: LucideIcons.calendarDays,
             title: 'No bills to pay',
-            message: 'Add rent, electricity, internet and the rest, and you '
+            message:
+                'Add rent, electricity, internet and the rest, and you '
                 'will see what is due and when.',
             actions: [
               FilledButton(
@@ -136,59 +124,68 @@ class _UpcomingList extends ConsumerWidget {
             for (final b in list)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: AppCard(
-                  padding: const EdgeInsets.all(16),
-                  onTap: () => showBillSheet(context, bill: b),
-                  child: Row(
-                    children: [
-                      CategoryBadge(
-                        icon: iconFor(b.icon),
-                        color: p.categories[2],
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(b.name, style: context.text.titleSmall),
-                            const SizedBox(height: 2),
-                            Text(
-                              _dueText(b, now),
-                              style: context.text.bodySmall!.copyWith(
-                                color: daysUntil(b.dueDate, now) <= 3
-                                    ? p.warnInk
-                                    : p.muted,
-                              ),
-                            ),
-                          ],
+                child: SwipeRow(
+                  id: 'bill-${b.id}',
+                  radius: Radii.card,
+                  right: SwipeAction(
+                    label: 'Mark paid',
+                    icon: LucideIcons.check,
+                    onTriggered: () async => onPay(b),
+                  ),
+                  child: AppCard(
+                    padding: const EdgeInsets.all(16),
+                    onTap: () => showBillSheet(context, bill: b),
+                    child: Row(
+                      children: [
+                        CategoryBadge(
+                          icon: iconFor(b.icon),
+                          color: p.categories[2],
                         ),
-                      ),
-                      Text(pkr(b.amount), style: context.text.titleSmall),
-                      const SizedBox(width: 10),
-                      Semantics(
-                        button: true,
-                        label: 'Mark ${b.name} paid',
-                        child: Pressable(
-                          onTap: () => onPay(b),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 9,
-                            ),
-                            decoration: BoxDecoration(
-                              color: p.accentSoft,
-                              borderRadius: BorderRadius.circular(Radii.pill),
-                            ),
-                            child: Text(
-                              'Paid',
-                              style: context.text.labelMedium!.copyWith(
-                                color: p.accent,
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(b.name, style: context.text.titleSmall),
+                              const SizedBox(height: 2),
+                              Text(
+                                _dueText(b, now),
+                                style: context.text.bodySmall!.copyWith(
+                                  color: daysUntil(b.dueDate, now) <= 3
+                                      ? p.warnInk
+                                      : p.muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Text(pkr(b.amount), style: context.text.titleSmall),
+                        const SizedBox(width: 10),
+                        Semantics(
+                          button: true,
+                          label: 'Mark ${b.name} paid',
+                          child: Pressable(
+                            onTap: () => onPay(b),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 9,
+                              ),
+                              decoration: BoxDecoration(
+                                color: p.accentSoft,
+                                borderRadius: BorderRadius.circular(Radii.pill),
+                              ),
+                              child: Text(
+                                'Paid',
+                                style: context.text.labelMedium!.copyWith(
+                                  color: p.accent,
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),

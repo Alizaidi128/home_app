@@ -14,7 +14,10 @@ import '../../core/widgets.dart';
 import '../../data/db/database.dart';
 import '../../state/db_providers.dart';
 import '../../state/providers.dart';
+import '../../data/repositories/grocery_repository.dart';
 import '../expenses/expense_row.dart';
+import 'setup_card.dart';
+import 'spend_chart.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -24,37 +27,19 @@ class HomeScreen extends ConsumerWidget {
     final wide = MediaQuery.sizeOf(context).width >= 840;
     final now = ref.watch(nowProvider);
 
-    final hero = const _HeroCard().reveal(context, 1);
-    final where = const _WhereItWent().reveal(context, 2);
-    final due = const _DueSoon().reveal(context, 3);
-    final recent = const _Recent().reveal(context, 4);
+    final setup = const SetupCard().reveal(context, 1);
+    final hero = const _HeroCard().reveal(context, 2);
+    final groceries = const _GroceryCard().reveal(context, 3);
+    final where = const _WhereItWent().reveal(context, 4);
+    final due = const _DueSoon().reveal(context, 5);
+    final recent = const _Recent().reveal(context, 6);
 
     return PageBody(
       children: [
-        ScreenHeader(
-          subtitle: _greeting(now),
-          title: displayName,
-          trailing: wide
-              ? null
-              : Pressable(
-                  onTap: () => context.go('/more'),
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: context.palette.surface,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: context.palette.line),
-                    ),
-                    child: Icon(
-                      LucideIcons.settings,
-                      size: 20,
-                      semanticLabel: 'More',
-                      color: context.palette.ink,
-                    ),
-                  ),
-                ),
-        ).reveal(context, 0),
+        _Header(now: now, wide: wide).reveal(context, 0),
+        setup,
+        const _QuickActions().reveal(context, 1),
+        const SizedBox(height: 20),
         if (wide)
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -62,7 +47,13 @@ class HomeScreen extends ConsumerWidget {
               Expanded(
                 flex: 6,
                 child: Column(
-                  children: [hero, const SizedBox(height: 20), where],
+                  children: [
+                    hero,
+                    const SizedBox(height: 20),
+                    groceries,
+                    const SizedBox(height: 20),
+                    where,
+                  ],
                 ),
               ),
               const SizedBox(width: 20),
@@ -77,6 +68,8 @@ class HomeScreen extends ConsumerWidget {
         else ...[
           hero,
           const SizedBox(height: 16),
+          groceries,
+          const SizedBox(height: 16),
           due,
           const SizedBox(height: 16),
           where,
@@ -86,12 +79,184 @@ class HomeScreen extends ConsumerWidget {
       ],
     );
   }
+}
 
-  static String _greeting(DateTime now) {
-    final h = now.hour;
-    if (h < 12) return 'Good morning';
-    if (h < 18) return 'Good afternoon';
-    return 'Good evening';
+String _greeting(DateTime now) {
+  final h = now.hour;
+  if (h < 12) return 'Good morning';
+  if (h < 18) return 'Good afternoon';
+  return 'Good evening';
+}
+
+/// Avatar, greeting and name; the date on the right (a settings button on phones).
+class _Header extends StatelessWidget {
+  const _Header({required this.now, required this.wide});
+  final DateTime now;
+  final bool wide;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final initial = displayName.isEmpty ? 'H' : displayName[0].toUpperCase();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Space.xl),
+      child: Row(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [p.heroTop, p.heroBottom],
+              ),
+              border: Border.all(
+                color: const Color(0xFFFFFFFF).withValues(alpha: 0.25),
+                width: 2,
+              ),
+              boxShadow: Depth.glow(p.heroBottom),
+            ),
+            child: Text(
+              initial,
+              style: context.text.titleLarge!.copyWith(
+                color: const Color(0xFFFFFFFF),
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(_greeting(now), style: context.text.bodySmall),
+                Text(displayName, style: context.text.headlineMedium),
+              ],
+            ),
+          ),
+          if (wide)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+              decoration: BoxDecoration(
+                color: p.surface,
+                borderRadius: BorderRadius.circular(Radii.pill),
+                border: Border.all(color: p.line),
+                boxShadow: Depth.card(p),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(LucideIcons.calendar, size: 15, color: p.accent),
+                  const SizedBox(width: 8),
+                  Text(
+                    '${weekdayName(now)}, ${shortDate(now)}',
+                    style: context.text.labelLarge,
+                  ),
+                ],
+              ),
+            )
+          else
+            CircleAction(
+              icon: LucideIcons.settings,
+              label: 'More',
+              onTap: () => context.go('/more'),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Four big shortcuts under the greeting.
+class _QuickActions extends StatelessWidget {
+  const _QuickActions();
+
+  @override
+  Widget build(BuildContext context) {
+    final items = [
+      (LucideIcons.plus, 'Expense', () => context.push('/add')),
+      (LucideIcons.calendarDays, 'Bills', () => context.go('/bills')),
+      (LucideIcons.shoppingCart, 'Groceries', () => context.go('/groceries')),
+      (LucideIcons.tag, 'Rates', () => context.push('/groceries/rates')),
+    ];
+    return Row(
+      children: [
+        for (final (i, it) in items.indexed) ...[
+          if (i > 0) const SizedBox(width: 12),
+          Expanded(
+            child: _QuickTile(
+              icon: it.$1,
+              label: it.$2,
+              onTap: it.$3,
+              hot: i == 0,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _QuickTile extends StatelessWidget {
+  const _QuickTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.hot = false,
+  });
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool hot;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return AppCard(
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+      child: Column(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: hot
+                    ? [p.heroTop, p.heroBottom]
+                    : [
+                        p.accent.withValues(alpha: 0.30),
+                        p.accent.withValues(alpha: 0.10),
+                      ],
+              ),
+              border: Border.all(
+                color: hot
+                    ? const Color(0xFFFFFFFF).withValues(alpha: 0.22)
+                    : p.accent.withValues(alpha: 0.30),
+              ),
+              boxShadow: hot ? Depth.glow(p.heroBottom, strength: 0.8) : null,
+            ),
+            child: Icon(
+              icon,
+              size: 20,
+              color: hot ? const Color(0xFFFFFFFF) : p.accent,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.text.labelMedium,
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -119,23 +284,39 @@ class _HeroCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final p = context.palette;
     final now = ref.watch(nowProvider);
     final month = ref.watch(currentMonthProvider);
     final spent = ref.watch(monthTotalProvider(month)).value ?? 0;
+    final thisMonth =
+        ref.watch(expensesInMonthProvider(month)).value ?? const [];
+    final lastMonth =
+        ref.watch(expensesInMonthProvider(month.previous)).value ?? const [];
+
+    // Running total per day up to today, and last month's total at this day.
+    final today = now.day;
+    final perDay = List<int>.filled(today, 0);
+    for (final e in thisMonth) {
+      final d = e.expense.date.day;
+      if (d >= 1 && d <= today) perDay[d - 1] += e.expense.amount;
+    }
+    var run = 0;
+    final cumulative = [for (final v in perDay) run += v];
+    final lastToDate = lastMonth
+        .where((e) => e.expense.date.day <= today)
+        .fold<int>(0, (a, e) => a + e.expense.amount);
 
     return AsyncView(
       ref.watch(budgetProvider(month)),
       data: (budget) {
-        final onAccent = p.surface.withValues(alpha: 0.82);
+        final onAccent = const Color(0xFFFFFFFF).withValues(alpha: 0.82);
+        const white = Color(0xFFFFFFFF);
         final hasBudget = budget != null && budget > 0;
         final left = hasBudget ? budget - spent : 0;
         final over = hasBudget && left < 0;
-        final perDay = left > 0 ? left / daysLeftInMonth(now) : null;
+        final perDayLeft = left > 0 ? left / daysLeftInMonth(now) : null;
+        final diff = spent - lastToDate;
 
-        return AppCard(
-          color: p.accent,
-          padding: const EdgeInsets.all(24),
+        return HeroCard(
           onTap: () => editBudget(context, ref, current: budget),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -164,9 +345,32 @@ class _HeroCard extends ConsumerWidget {
               CountUp(
                 value: hasBudget ? left.abs() : spent,
                 format: (v) => pkr(v),
-                style: context.text.displaySmall!.copyWith(color: p.surface),
+                style: context.text.displaySmall!.copyWith(
+                  color: white,
+                  fontSize: 52,
+                  shadows: [
+                    Shadow(
+                      color: const Color(0xFF000000).withValues(alpha: 0.25),
+                      blurRadius: 18,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 18),
+              if (lastToDate > 0 && spent > 0) ...[
+                const SizedBox(height: 10),
+                _DeltaChip(diff: diff),
+              ],
+              if (cumulative.isNotEmpty && spent > 0) ...[
+                const SizedBox(height: 14),
+                SpendChart(
+                  cumulative: cumulative,
+                  daysInMonth: month.daysInMonth,
+                  budget: hasBudget ? budget : null,
+                  height: 96,
+                ),
+              ],
+              const SizedBox(height: 16),
               if (!hasBudget)
                 Text(
                   'Set a monthly budget to see what is left.',
@@ -181,16 +385,14 @@ class _HeroCard extends ConsumerWidget {
                       child: Text(
                         '${pkr(spent)} of ${pkr(budget)}',
                         style: context.text.bodyMedium!.copyWith(
-                          color: p.surface.withValues(alpha: 0.85),
+                          color: white.withValues(alpha: 0.85),
                         ),
                       ),
                     ),
-                    if (perDay != null)
+                    if (perDayLeft != null)
                       Text(
-                        '${pkr(perDay)} / day',
-                        style: context.text.labelLarge!.copyWith(
-                          color: p.surface,
-                        ),
+                        '${pkr(perDayLeft)} / day',
+                        style: context.text.labelLarge!.copyWith(color: white),
                       ),
                   ],
                 ),
@@ -203,13 +405,57 @@ class _HeroCard extends ConsumerWidget {
   }
 }
 
+/// "Rs 4,200 less than last month so far", on the accent card.
+class _DeltaChip extends StatelessWidget {
+  const _DeltaChip({required this.diff});
+  final int diff;
+
+  @override
+  Widget build(BuildContext context) {
+    const white = Color(0xFFFFFFFF);
+    final less = diff <= 0;
+    final text = diff == 0
+        ? 'Same as last month so far'
+        : '${pkr(diff.abs())} ${less ? 'less' : 'more'} than last month so far';
+    return Container(
+      padding: const EdgeInsets.fromLTRB(8, 5, 12, 5),
+      decoration: BoxDecoration(
+        color: white.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(Radii.pill),
+        border: Border.all(color: white.withValues(alpha: 0.14)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            diff == 0
+                ? LucideIcons.equal
+                : less
+                ? LucideIcons.trendingDown
+                : LucideIcons.trendingUp,
+            size: 14,
+            color: white,
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              text,
+              style: context.text.labelMedium!.copyWith(color: white),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ProgressOnAccent extends StatelessWidget {
   const _ProgressOnAccent({required this.value});
   final double value;
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
+    const white = Color(0xFFFFFFFF);
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: value.clamp(0, 1).toDouble()),
       duration: reduceMotion(context)
@@ -220,13 +466,95 @@ class _ProgressOnAccent extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         child: Stack(
           children: [
-            Container(height: 10, color: p.surface.withValues(alpha: 0.22)),
+            Container(height: 10, color: white.withValues(alpha: 0.22)),
             FractionallySizedBox(
               widthFactor: v,
-              child: Container(height: 10, color: p.surface),
+              child: Container(
+                height: 10,
+                decoration: BoxDecoration(
+                  color: white,
+                  boxShadow: [
+                    BoxShadow(
+                      color: white.withValues(alpha: 0.5),
+                      blurRadius: 8,
+                    ),
+                  ],
+                ),
+              ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- groceries
+
+/// This month's grocery list at a glance: how much is bought and what it cost
+/// against the plan.
+class _GroceryCard extends ConsumerWidget {
+  const _GroceryCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.palette;
+    final month = ref.watch(currentMonthProvider);
+    final list = ref.watch(groceryListProvider(month)).value;
+    final lines = list == null
+        ? const <GroceryLineView>[]
+        : ref.watch(groceryLinesProvider(list.id)).value ?? const [];
+    final t = GroceryTotals.of(lines);
+
+    return AppCard(
+      onTap: () => context.go('/groceries'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CategoryBadge(
+                icon: LucideIcons.shoppingCart,
+                color: p.categories[1],
+                size: 38,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text('Groceries', style: context.text.titleMedium),
+              ),
+              Icon(LucideIcons.chevronRight, size: 18, color: p.muted),
+            ],
+          ),
+          const SizedBox(height: 14),
+          if (lines.isEmpty)
+            Text(
+              'No list for ${monthName(month)} yet. Start from your usual list.',
+              style: context.text.bodyMedium!.copyWith(color: p.muted),
+            )
+          else ...[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: Text(
+                    '${t.boughtCount} of ${t.lineCount} bought',
+                    style: context.text.titleSmall,
+                  ),
+                ),
+                Text(
+                  '${pkr(t.actual)} of ${pkr(t.estimated)}',
+                  style: context.text.bodySmall,
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            AppProgress(
+              value: t.lineCount == 0 ? 0 : t.boughtCount / t.lineCount,
+              color: p.categories[1],
+              height: 8,
+            ),
+          ],
+        ],
       ),
     );
   }

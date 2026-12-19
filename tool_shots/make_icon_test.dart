@@ -15,11 +15,15 @@ const _paper = ui.Color(0xFFF5F3EE); // tokens.dart ground (light)
 ui.Path _house() {
   final body = ui.Path()
     ..moveTo(3, 10)
-    ..arcToPoint(const ui.Offset(3.709, 8.472),
-        radius: const ui.Radius.circular(2))
+    ..arcToPoint(
+      const ui.Offset(3.709, 8.472),
+      radius: const ui.Radius.circular(2),
+    )
     ..relativeLineTo(7, -5.999)
-    ..relativeArcToPoint(const ui.Offset(2.582, 0),
-        radius: const ui.Radius.circular(2))
+    ..relativeArcToPoint(
+      const ui.Offset(2.582, 0),
+      radius: const ui.Radius.circular(2),
+    )
     ..relativeLineTo(7, 5.999)
     ..arcToPoint(const ui.Offset(21, 10), radius: const ui.Radius.circular(2))
     ..relativeLineTo(0, 9)
@@ -30,11 +34,17 @@ ui.Path _house() {
   final door = ui.Path()
     ..moveTo(15, 21)
     ..relativeLineTo(0, -8)
-    ..relativeArcToPoint(const ui.Offset(-1, -1),
-        radius: const ui.Radius.circular(1), clockwise: false)
+    ..relativeArcToPoint(
+      const ui.Offset(-1, -1),
+      radius: const ui.Radius.circular(1),
+      clockwise: false,
+    )
     ..relativeLineTo(-4, 0)
-    ..relativeArcToPoint(const ui.Offset(-1, 1),
-        radius: const ui.Radius.circular(1), clockwise: false)
+    ..relativeArcToPoint(
+      const ui.Offset(-1, 1),
+      radius: const ui.Radius.circular(1),
+      clockwise: false,
+    )
     ..relativeLineTo(0, 8);
   return ui.Path()
     ..addPath(body, ui.Offset.zero)
@@ -47,7 +57,9 @@ Future<Uint8List> _render(int size) async {
   final s = size.toDouble();
   c.drawRRect(
     ui.RRect.fromRectAndRadius(
-        ui.Rect.fromLTWH(0, 0, s, s), ui.Radius.circular(s * 28 / 128)),
+      ui.Rect.fromLTWH(0, 0, s, s),
+      ui.Radius.circular(s * 28 / 128),
+    ),
     ui.Paint()..color = _teal,
   );
   // Small sizes get a bigger, heavier glyph so they stay legible.
@@ -102,9 +114,9 @@ Uint8List _packIco(Map<int, Uint8List> pngs) {
 }
 
 void main() {
+  androidIcons();
   test('generate app_icon.ico', () async {
-    await TestWidgetsFlutterBinding.ensureInitialized()
-        .runAsync(() async {
+    await TestWidgetsFlutterBinding.ensureInitialized().runAsync(() async {
       final pngs = <int, Uint8List>{};
       for (final s in const [16, 24, 32, 48, 64, 128, 256]) {
         pngs[s] = await _render(s);
@@ -114,6 +126,74 @@ void main() {
       File('assets/icon/app_icon_preview.png')
           .writeAsBytesSync(await _render(512));
     });
-    expect(File('windows/runner/resources/app_icon.ico').lengthSync(), greaterThan(1000));
+    expect(
+      File('windows/runner/resources/app_icon.ico').lengthSync(),
+      greaterThan(1000),
+    );
+  });
+}
+
+// Android adaptive-icon foreground: transparent, glyph inside the 66/108 safe zone.
+Future<Uint8List> _renderForeground(int size) async {
+  final rec = ui.PictureRecorder();
+  final c = ui.Canvas(rec);
+  final s = size.toDouble();
+  final glyph = s * 0.40;
+  final k = glyph / 24;
+  c.translate((s - glyph) / 2, (s - glyph) / 2);
+  c.scale(k);
+  c.drawPath(
+    _house(),
+    ui.Paint()
+      ..style = ui.PaintingStyle.stroke
+      ..strokeWidth = 1.75
+      ..strokeCap = ui.StrokeCap.round
+      ..strokeJoin = ui.StrokeJoin.round
+      ..isAntiAlias = true
+      ..color = _paper,
+  );
+  final img = await rec.endRecording().toImage(size, size);
+  final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
+  return bytes!.buffer.asUint8List();
+}
+
+void androidIcons() {
+  test('generate Android launcher icons', () async {
+    const res = 'android/app/src/main/res';
+    // density -> legacy icon px (48dp) and adaptive layer px (108dp).
+    const dens = {
+      'mdpi': (48, 108),
+      'hdpi': (72, 162),
+      'xhdpi': (96, 216),
+      'xxhdpi': (144, 324),
+      'xxxhdpi': (192, 432),
+    };
+    await TestWidgetsFlutterBinding.ensureInitialized().runAsync(() async {
+      for (final e in dens.entries) {
+        File('$res/mipmap-${e.key}/ic_launcher.png')
+            .writeAsBytesSync(await _render(e.value.$1));
+        File('$res/mipmap-${e.key}/ic_launcher_foreground.png')
+            .writeAsBytesSync(await _renderForeground(e.value.$2));
+      }
+    });
+    Directory('$res/mipmap-anydpi-v26').createSync(recursive: true);
+    File('$res/mipmap-anydpi-v26/ic_launcher.xml').writeAsStringSync('''
+<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background"/>
+    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+    <monochrome android:drawable="@mipmap/ic_launcher_foreground"/>
+</adaptive-icon>
+''');
+    File('$res/values/colors.xml').writeAsStringSync('''
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#0E6B5E</color>
+</resources>
+''');
+    expect(
+      File('$res/mipmap-xxxhdpi/ic_launcher.png').lengthSync(),
+      greaterThan(500),
+    );
   });
 }

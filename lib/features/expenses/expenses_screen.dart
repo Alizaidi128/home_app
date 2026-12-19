@@ -6,7 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/motion.dart';
 import '../../app/tokens.dart';
 import '../../core/format.dart';
+import '../../core/swipe.dart';
 import '../../core/ui.dart';
+import '../../data/repositories/expense_repository.dart';
 import '../../core/widgets.dart';
 import '../../state/db_providers.dart';
 import '../../state/providers.dart';
@@ -21,6 +23,33 @@ class ExpensesScreen extends ConsumerStatefulWidget {
 
 class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
   int? _categoryId; // null = all
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  /// Swipe-to-delete, with an Undo that puts the expense back.
+  Future<void> _delete(BuildContext context, ExpenseWithCategory e) async {
+    final repo = ref.read(expenseRepositoryProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    final x = e.expense;
+    await repo.delete(x.id);
+    showSnackOn(
+      messenger,
+      'Deleted ${x.title}',
+      actionLabel: 'Undo',
+      onAction: () => repo.add(
+        title: x.title,
+        categoryId: x.categoryId,
+        amount: x.amount,
+        date: x.date,
+        note: x.note,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -42,6 +71,22 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
           onChanged: (m) => ref.read(spendingMonthProvider.notifier).set(m),
         ).reveal(context, 1),
         const SizedBox(height: 16),
+        TextField(
+          controller: _search,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            hintText: 'Search title, category or note',
+            prefixIcon: const Icon(LucideIcons.search, size: 18),
+            suffixIcon: _search.text.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: 'Clear search',
+                    onPressed: () => setState(_search.clear),
+                    icon: const Icon(LucideIcons.x, size: 18),
+                  ),
+          ),
+        ).reveal(context, 2),
+        const SizedBox(height: 12),
         SizedBox(
           height: 40,
           child: ListView(
@@ -65,9 +110,16 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
         AsyncView(
           expenses,
           data: (all) {
-            final shown = _categoryId == null
-                ? all
-                : all.where((e) => e.category.id == _categoryId).toList();
+            final q = _search.text.trim().toLowerCase();
+            final shown = [
+              for (final e in all)
+                if ((_categoryId == null || e.category.id == _categoryId) &&
+                    (q.isEmpty ||
+                        e.expense.title.toLowerCase().contains(q) ||
+                        e.category.name.toLowerCase().contains(q) ||
+                        (e.expense.note ?? '').toLowerCase().contains(q)))
+                  e,
+            ];
             final total = shown.fold<int>(0, (a, e) => a + e.expense.amount);
             return AppCard(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
@@ -78,7 +130,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                 child: AnimatedSwitcher(
                   duration: Motion.base,
                   child: Column(
-                    key: ValueKey((month, _categoryId)),
+                    key: ValueKey((month, _categoryId, _search.text.trim())),
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: shown.isEmpty
                         ? [
@@ -86,6 +138,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                               icon: LucideIcons.wallet,
                               title: all.isEmpty
                                   ? 'No expenses yet'
+                                  : q.isNotEmpty
+                                  ? 'No match for "$q"'
                                   : 'Nothing in this category',
                               message: all.isEmpty
                                   ? 'Add what you spend and it shows up here.'
@@ -111,11 +165,15 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                               ),
                             ),
                             for (final e in shown)
-                              ExpenseRow(
-                                item: e,
-                                now: now,
-                                onTap: () =>
-                                    context.push('/expense/${e.expense.id}'),
+                              SwipeRow(
+                                id: 'expense-${e.expense.id}',
+                                onDelete: () => _delete(context, e),
+                                child: ExpenseRow(
+                                  item: e,
+                                  now: now,
+                                  onTap: () =>
+                                      context.push('/expense/${e.expense.id}'),
+                                ),
                               ),
                           ],
                   ),
@@ -134,22 +192,12 @@ class _AddButton extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return Semantics(
-      button: true,
-      label: 'Add expense',
-      child: Pressable(
-        onTap: onTap,
-        child: Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(color: p.accent, shape: BoxShape.circle),
-          child: Icon(LucideIcons.plus, size: 22, color: p.surface),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => CircleAction(
+    icon: LucideIcons.plus,
+    label: 'Add expense',
+    solid: true,
+    onTap: onTap,
+  );
 }
 
 class _FilterChip extends StatelessWidget {
@@ -177,6 +225,7 @@ class _FilterChip extends StatelessWidget {
             color: selected ? p.accent : p.surface,
             borderRadius: BorderRadius.circular(Radii.pill),
             border: Border.all(color: selected ? p.accent : p.line),
+            boxShadow: selected ? Depth.glow(p.accent, strength: 0.5) : null,
           ),
           child: Text(
             label,

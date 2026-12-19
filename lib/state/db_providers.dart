@@ -7,6 +7,7 @@ import '../data/repositories/budget_repository.dart';
 import '../data/repositories/category_repository.dart';
 import '../data/repositories/expense_repository.dart';
 import '../data/repositories/grocery_repository.dart';
+import '../data/repositories/settings_repository.dart';
 
 /// The open database. `main()` overrides this; tests override it with an
 /// in-memory one. Widgets never touch it directly, only repositories do.
@@ -25,6 +26,9 @@ final billRepositoryProvider = Provider(
 );
 final groceryRepositoryProvider = Provider(
   (ref) => GroceryRepository(ref.watch(databaseProvider)),
+);
+final settingsRepositoryProvider = Provider(
+  (ref) => SettingsRepository(ref.watch(databaseProvider)),
 );
 final budgetRepositoryProvider = Provider(
   (ref) => BudgetRepository(ref.watch(databaseProvider)),
@@ -79,7 +83,17 @@ final groceryListProvider = StreamProvider.family<GroceryList?, Month>(
   (ref, m) => ref.watch(groceryRepositoryProvider).watchList(m),
 );
 
-final groceryLinesProvider =
-    StreamProvider.family<List<GroceryLineView>, int>(
-      (ref, listId) => ref.watch(groceryRepositoryProvider).watchLines(listId),
-    );
+final groceryLinesProvider = StreamProvider.family<List<GroceryLineView>, int>(
+  (ref, listId) => ref.watch(groceryRepositoryProvider).watchLines(listId),
+);
+
+/// Every visible item with its group and rate, for the rate list screen.
+final rateListProvider = StreamProvider<List<RateRow>>(
+  (ref) => ref.watch(groceryRepositoryProvider).watchRateList(),
+);
+
+/// An item's price history, newest first.
+final priceHistoryProvider = StreamProvider.family<List<GroceryPrice>, int>(
+  (ref, itemId) =>
+      ref.watch(groceryRepositoryProvider).watchPriceHistory(itemId),
+);

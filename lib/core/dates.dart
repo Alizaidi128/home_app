@@ -35,3 +35,16 @@ String monthName(Month m, {bool withYear = false}) =>
 /// Days left in the month including today.
 int daysLeftInMonth(DateTime now) =>
     Month.fromDate(now).daysInMonth - now.day + 1;
+
+const _weekdays = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday', //
+];
+
+/// "Saturday".
+String weekdayName(DateTime d) => _weekdays[d.weekday - 1];

@@ -15,7 +15,38 @@ class GroceryLineView {
 
   /// What the line really cost if known, else the estimate.
   int get effectiveTotal => line.actualPaid ?? estimatedTotal;
+
+  /// Price per unit actually paid, or null until an amount is entered.
+  int? get actualUnitPrice {
+    final paid = line.actualPaid;
+    if (paid == null || line.qty <= 0) return null;
+    return (paid / line.qty).round();
+  }
 }
+
+/// An item with its group, as the rate list shows it.
+class RateRow {
+  const RateRow(this.item, this.category);
+  final GroceryItem item;
+  final GroceryCategory category;
+
+  bool get hasRate => item.rate != null;
+
+  /// Whole days since the rate was set, or null if it never was.
+  int? ageInDays(DateTime now) {
+    final on = item.rateUpdatedOn;
+    if (on == null) return null;
+    final today = DateTime.utc(now.year, now.month, now.day);
+    final then = DateTime.utc(on.year, on.month, on.day);
+    return today.difference(then).inDays;
+  }
+
+  /// A rate older than [staleAfterDays] is worth re-checking at the market.
+  bool isStale(DateTime now) => (ageInDays(now) ?? 0) >= staleAfterDays;
+}
+
+/// After this many days a rate is shown as "old".
+const staleAfterDays = 60;
 
 /// Live totals for one list.
 class GroceryTotals {
@@ -69,36 +100,39 @@ class GroceryRepository {
   Future<int> findOrCreateCategory(String name) async {
     final clean = _clean(name, 'Group name');
     return _db.transaction(() async {
-      final hit = await (_db.select(_db.groceryCategories)
-            ..where((c) => c.name.lower().equals(clean.toLowerCase())))
-          .getSingleOrNull();
+      final hit =
+          await (_db.select(_db.groceryCategories)
+                ..where((c) => c.name.lower().equals(clean.toLowerCase())))
+              .getSingleOrNull();
       if (hit != null) return hit.id;
       final maxOrder = _db.groceryCategories.sortOrder.max();
-      final top = await (_db.selectOnly(_db.groceryCategories)
-            ..addColumns([maxOrder]))
-          .map((r) => r.read(maxOrder))
-          .getSingle();
-      return _db.into(_db.groceryCategories).insert(
-        GroceryCategoriesCompanion.insert(
-          name: clean,
-          sortOrder: Value((top ?? -1) + 1),
-        ),
-      );
+      final top = await (_db.selectOnly(
+        _db.groceryCategories,
+      )..addColumns([maxOrder])).map((r) => r.read(maxOrder)).getSingle();
+      return _db
+          .into(_db.groceryCategories)
+          .insert(
+            GroceryCategoriesCompanion.insert(
+              name: clean,
+              sortOrder: Value((top ?? -1) + 1),
+            ),
+          );
     });
   }
 
-  /// Items whose name contains [query] (ignoring case), A to Z.
+  /// Visible items whose name contains [query] (ignoring case), A to Z.
   Future<List<GroceryItem>> searchItems(String query, {int limit = 30}) {
     final q = query.trim().toLowerCase();
     return (_db.select(_db.groceryItems)
-          ..where((i) => i.name.lower().like('%$q%'))
+          ..where((i) => i.name.lower().like('%$q%') & i.archived.equals(false))
           ..orderBy([(i) => OrderingTerm.asc(i.name)])
           ..limit(limit))
         .get();
   }
 
   /// Typing a new item is allowed: returns the existing item with this name
-  /// (ignoring case) or creates it in [categoryId].
+  /// (ignoring case) or creates it in [categoryId]. An item that was hidden
+  /// comes back.
   Future<GroceryItem> findOrCreateItem({
     required String name,
     required int categoryId,
@@ -106,19 +140,30 @@ class GroceryRepository {
   }) async {
     final clean = _clean(name, 'Item name');
     return _db.transaction(() async {
-      final hit = await (_db.select(_db.groceryItems)
-            ..where((i) => i.name.lower().equals(clean.toLowerCase())))
-          .getSingleOrNull();
-      if (hit != null) return hit;
-      final id = await _db.into(_db.groceryItems).insert(
-        GroceryItemsCompanion.insert(
-          name: clean,
-          categoryId: categoryId,
-          defaultUnit: Value(defaultUnit.trim()),
-        ),
-      );
-      return (_db.select(_db.groceryItems)..where((i) => i.id.equals(id)))
-          .getSingle();
+      final hit =
+          await (_db.select(_db.groceryItems)
+                ..where((i) => i.name.lower().equals(clean.toLowerCase())))
+              .getSingleOrNull();
+      if (hit != null) {
+        if (!hit.archived) return hit;
+        await (_db.update(_db.groceryItems)..where((i) => i.id.equals(hit.id)))
+            .write(const GroceryItemsCompanion(archived: Value(false)));
+        return (_db.select(
+          _db.groceryItems,
+        )..where((i) => i.id.equals(hit.id))).getSingle();
+      }
+      final id = await _db
+          .into(_db.groceryItems)
+          .insert(
+            GroceryItemsCompanion.insert(
+              name: clean,
+              categoryId: categoryId,
+              defaultUnit: Value(defaultUnit.trim()),
+            ),
+          );
+      return (_db.select(
+        _db.groceryItems,
+      )..where((i) => i.id.equals(id))).getSingle();
     });
   }
 
@@ -130,9 +175,9 @@ class GroceryRepository {
         ..where((l) => l.year.equals(m.year) & l.month.equals(m.month));
       final hit = await q.getSingleOrNull();
       if (hit != null) return hit;
-      await _db.into(_db.groceryLists).insert(
-        GroceryListsCompanion.insert(year: m.year, month: m.month),
-      );
+      await _db
+          .into(_db.groceryLists)
+          .insert(GroceryListsCompanion.insert(year: m.year, month: m.month));
       return q.getSingle();
     });
   }
@@ -145,22 +190,23 @@ class GroceryRepository {
           .watchSingleOrNull();
 
   Stream<List<GroceryLineView>> watchLines(int listId) {
-    final q = _db.select(_db.groceryLines).join([
-      innerJoin(
-        _db.groceryItems,
-        _db.groceryItems.id.equalsExp(_db.groceryLines.itemId),
-      ),
-      innerJoin(
-        _db.groceryCategories,
-        _db.groceryCategories.id.equalsExp(_db.groceryItems.categoryId),
-      ),
-    ])
-      ..where(_db.groceryLines.listId.equals(listId))
-      ..orderBy([
-        OrderingTerm.asc(_db.groceryCategories.sortOrder),
-        OrderingTerm.asc(_db.groceryItems.name),
-        OrderingTerm.asc(_db.groceryLines.id),
-      ]);
+    final q =
+        _db.select(_db.groceryLines).join([
+            innerJoin(
+              _db.groceryItems,
+              _db.groceryItems.id.equalsExp(_db.groceryLines.itemId),
+            ),
+            innerJoin(
+              _db.groceryCategories,
+              _db.groceryCategories.id.equalsExp(_db.groceryItems.categoryId),
+            ),
+          ])
+          ..where(_db.groceryLines.listId.equals(listId))
+          ..orderBy([
+            OrderingTerm.asc(_db.groceryCategories.sortOrder),
+            OrderingTerm.asc(_db.groceryItems.name),
+            OrderingTerm.asc(_db.groceryLines.id),
+          ]);
     return q.watch().map(
       (rows) => [
         for (final r in rows)
@@ -173,32 +219,35 @@ class GroceryRepository {
     );
   }
 
-  /// Adds an item to a list. Unit and estimate default to what the item
-  /// remembers (its default unit and the last price paid).
+  /// Adds an item to a list. Quantity, unit and estimate default to what the
+  /// rate list says: its usual quantity, unit and current rate.
   Future<int> addLine({
     required int listId,
     required int itemId,
-    double qty = 1,
+    double? qty,
     String? unit,
     int? estUnitPrice,
     String? store,
     String? notes,
   }) async {
-    if (qty <= 0) throw ArgumentError('Quantity must be above zero');
     final item = await (_db.select(
       _db.groceryItems,
     )..where((i) => i.id.equals(itemId))).getSingle();
-    return _db.into(_db.groceryLines).insert(
-      GroceryLinesCompanion.insert(
-        listId: listId,
-        itemId: itemId,
-        qty: Value(qty),
-        unit: Value(unit ?? item.defaultUnit),
-        estUnitPrice: Value(estUnitPrice ?? item.lastUnitPrice ?? 0),
-        store: Value(_blankToNull(store)),
-        notes: Value(_blankToNull(notes)),
-      ),
-    );
+    final amount = qty ?? item.usualQty ?? 1;
+    if (amount <= 0) throw ArgumentError('Quantity must be above zero');
+    return _db
+        .into(_db.groceryLines)
+        .insert(
+          GroceryLinesCompanion.insert(
+            listId: listId,
+            itemId: itemId,
+            qty: Value(amount),
+            unit: Value(unit ?? item.defaultUnit),
+            estUnitPrice: Value(estUnitPrice ?? item.rate ?? 0),
+            store: Value(_blankToNull(store)),
+            notes: Value(_blankToNull(notes)),
+          ),
+        );
   }
 
   Future<void> editLine(
@@ -211,8 +260,9 @@ class GroceryRepository {
   }) async {
     if (qty <= 0) throw ArgumentError('Quantity must be above zero');
     if (estUnitPrice < 0) throw ArgumentError('Price cannot be negative');
-    await (_db.update(_db.groceryLines)..where((l) => l.id.equals(lineId)))
-        .write(
+    await (_db.update(
+      _db.groceryLines,
+    )..where((l) => l.id.equals(lineId))).write(
       GroceryLinesCompanion(
         qty: Value(qty),
         unit: Value(unit.trim()),
@@ -223,59 +273,267 @@ class GroceryRepository {
     );
   }
 
-  /// Ticks or unticks a line. Ticking with [actualPaid] also remembers the
-  /// price per unit on the item for next time.
+  /// Ticks or unticks a line, optionally recording what was actually paid.
+  /// The item's rate is never changed here: the screen offers to update it.
   Future<void> setBought(int lineId, bool bought, {int? actualPaid}) =>
-      _db.transaction(() async {
-        final line = await (_db.select(
-          _db.groceryLines,
-        )..where((l) => l.id.equals(lineId))).getSingle();
-        await (_db.update(_db.groceryLines)..where((l) => l.id.equals(lineId)))
-            .write(
-          GroceryLinesCompanion(
-            bought: Value(bought),
-            actualPaid: actualPaid == null
-                ? const Value.absent()
-                : Value(actualPaid),
-          ),
-        );
-        if (bought && actualPaid != null) {
-          await _rememberPrice(line, actualPaid);
-        }
-      });
+      (_db.update(_db.groceryLines)..where((l) => l.id.equals(lineId))).write(
+        GroceryLinesCompanion(
+          bought: Value(bought),
+          actualPaid: actualPaid == null
+              ? const Value.absent()
+              : Value(actualPaid),
+        ),
+      );
 
   /// Sets or clears (null) the amount actually paid for a line.
-  Future<void> setActualPaid(int lineId, int? actualPaid) =>
-      _db.transaction(() async {
-        if (actualPaid != null && actualPaid < 0) {
-          throw ArgumentError('Amount cannot be negative');
-        }
-        final line = await (_db.select(
-          _db.groceryLines,
-        )..where((l) => l.id.equals(lineId))).getSingle();
-        await (_db.update(_db.groceryLines)..where((l) => l.id.equals(lineId)))
-            .write(GroceryLinesCompanion(actualPaid: Value(actualPaid)));
-        if (actualPaid != null) await _rememberPrice(line, actualPaid);
-      });
+  Future<void> setActualPaid(int lineId, int? actualPaid) {
+    if (actualPaid != null && actualPaid < 0) {
+      throw ArgumentError('Amount cannot be negative');
+    }
+    return (_db.update(_db.groceryLines)..where((l) => l.id.equals(lineId)))
+        .write(GroceryLinesCompanion(actualPaid: Value(actualPaid)));
+  }
 
   Future<void> deleteLine(int lineId) =>
       (_db.delete(_db.groceryLines)..where((l) => l.id.equals(lineId))).go();
 
-  Future<void> _rememberPrice(GroceryLine line, int actualPaid) async {
-    if (line.qty <= 0) return;
-    final perUnit = (actualPaid / line.qty).round();
-    await (_db.update(_db.groceryItems)..where((i) => i.id.equals(line.itemId)))
-        .write(GroceryItemsCompanion(lastUnitPrice: Value(perUnit)));
+  // ---- the rate list ----
+
+  /// Every visible item with its group, in group order then A to Z.
+  Stream<List<RateRow>> watchRateList() {
+    final q =
+        _db.select(_db.groceryItems).join([
+            innerJoin(
+              _db.groceryCategories,
+              _db.groceryCategories.id.equalsExp(_db.groceryItems.categoryId),
+            ),
+          ])
+          ..where(_db.groceryItems.archived.equals(false))
+          ..orderBy([
+            OrderingTerm.asc(_db.groceryCategories.sortOrder),
+            OrderingTerm.asc(_db.groceryCategories.id),
+            OrderingTerm.asc(_db.groceryItems.name),
+          ]);
+    return q.watch().map(
+      (rows) => [
+        for (final r in rows)
+          RateRow(
+            r.readTable(_db.groceryItems),
+            r.readTable(_db.groceryCategories),
+          ),
+      ],
+    );
   }
+
+  /// Sets the item's rate (price per [unit], default the item's own unit) as
+  /// of [on]. A null [price] clears it. A changed price is added to the
+  /// item's price history.
+  Future<void> setRate(
+    int itemId, {
+    required int? price,
+    required DateTime on,
+    String? unit,
+  }) => _db.transaction(() async {
+    if (price != null && price < 0) {
+      throw ArgumentError('Price cannot be negative');
+    }
+    final item = await (_db.select(
+      _db.groceryItems,
+    )..where((i) => i.id.equals(itemId))).getSingle();
+    final newUnit = unit == null ? item.defaultUnit : unit.trim();
+    final day = DateTime(on.year, on.month, on.day);
+    await (_db.update(
+      _db.groceryItems,
+    )..where((i) => i.id.equals(itemId))).write(
+      GroceryItemsCompanion(
+        defaultUnit: Value(newUnit),
+        rate: Value(price),
+        rateUpdatedOn: Value(price == null ? null : day),
+      ),
+    );
+    if (price != null && (price != item.rate || newUnit != item.defaultUnit)) {
+      await _db
+          .into(_db.groceryPrices)
+          .insert(
+            GroceryPricesCompanion.insert(
+              itemId: itemId,
+              price: price,
+              unit: Value(newUnit),
+              date: day,
+            ),
+          );
+    }
+  });
+
+  /// Price history of an item, newest first.
+  Stream<List<GroceryPrice>> watchPriceHistory(int itemId) =>
+      (_db.select(_db.groceryPrices)
+            ..where((p) => p.itemId.equals(itemId))
+            ..orderBy([
+              (p) => OrderingTerm.desc(p.date),
+              (p) => OrderingTerm.desc(p.id),
+            ]))
+          .watch();
+
+  /// Renames, regroups or re-units an item. Names stay unique (ignoring case).
+  Future<void> updateItem(
+    int itemId, {
+    required String name,
+    required int categoryId,
+    required String unit,
+    double? usualQty,
+  }) => _db.transaction(() async {
+    final clean = _clean(name, 'Item name');
+    if (usualQty != null && usualQty <= 0) {
+      throw ArgumentError('Usual quantity must be above zero');
+    }
+    final clash =
+        await (_db.select(_db.groceryItems)..where(
+              (i) =>
+                  i.name.lower().equals(clean.toLowerCase()) &
+                  i.id.equals(itemId).not(),
+            ))
+            .getSingleOrNull();
+    if (clash != null) {
+      throw ArgumentError('There is already an item called "${clash.name}"');
+    }
+    await (_db.update(
+      _db.groceryItems,
+    )..where((i) => i.id.equals(itemId))).write(
+      GroceryItemsCompanion(
+        name: Value(clean),
+        categoryId: Value(categoryId),
+        defaultUnit: Value(unit.trim()),
+        usualQty: Value(usualQty),
+      ),
+    );
+  });
+
+  /// Removes an item. If any list uses it, it is hidden instead so past
+  /// lists stay intact. Returns true when it was really deleted.
+  Future<bool> removeItem(int itemId) => _db.transaction(() async {
+    final used =
+        await (_db.select(_db.groceryLines)
+              ..where((l) => l.itemId.equals(itemId))
+              ..limit(1))
+            .get();
+    if (used.isNotEmpty) {
+      await (_db.update(_db.groceryItems)..where((i) => i.id.equals(itemId)))
+          .write(const GroceryItemsCompanion(archived: Value(true)));
+      return false;
+    }
+    await (_db.delete(
+      _db.groceryItems,
+    )..where((i) => i.id.equals(itemId))).go();
+    return true;
+  });
+
+  // ---- group management ----
+
+  Future<void> renameCategory(int id, String name) async {
+    final clean = _clean(name, 'Group name');
+    final clash =
+        await (_db.select(_db.groceryCategories)..where(
+              (c) =>
+                  c.name.lower().equals(clean.toLowerCase()) &
+                  c.id.equals(id).not(),
+            ))
+            .getSingleOrNull();
+    if (clash != null) {
+      throw ArgumentError('There is already a group called "${clash.name}"');
+    }
+    await (_db.update(_db.groceryCategories)..where((c) => c.id.equals(id)))
+        .write(GroceryCategoriesCompanion(name: Value(clean)));
+  }
+
+  /// Deletes a group only when no item (even a hidden one) is in it.
+  Future<bool> deleteCategoryIfEmpty(int id) => _db.transaction(() async {
+    final inside =
+        await (_db.select(_db.groceryItems)
+              ..where((i) => i.categoryId.equals(id))
+              ..limit(1))
+            .get();
+    if (inside.isNotEmpty) return false;
+    await (_db.delete(
+      _db.groceryCategories,
+    )..where((c) => c.id.equals(id))).go();
+    return true;
+  });
+
+  /// Saves the group order: [orderedIds] first to last.
+  Future<void> reorderCategories(List<int> orderedIds) =>
+      _db.transaction(() async {
+        for (final (i, id) in orderedIds.indexed) {
+          await (_db.update(_db.groceryCategories)
+                ..where((c) => c.id.equals(id)))
+              .write(GroceryCategoriesCompanion(sortOrder: Value(i)));
+        }
+      });
+
+  /// How many items each group holds (hidden ones excluded), by group id.
+  Future<Map<int, int>> itemCountsByCategory() async {
+    final items = await (_db.select(
+      _db.groceryItems,
+    )..where((i) => i.archived.equals(false))).get();
+    final counts = <int, int>{};
+    for (final i in items) {
+      counts[i.categoryId] = (counts[i.categoryId] ?? 0) + 1;
+    }
+    return counts;
+  }
+
+  /// Fills [target]'s list with every item that has a usual quantity, at its
+  /// usual quantity, unit and current rate. Items already on the list are
+  /// skipped. Returns how many lines were added.
+  Future<int> fillFromUsualList(Month target) => _db.transaction(() async {
+    final list = await getOrCreateList(target);
+    final existing =
+        (await (_db.select(
+              _db.groceryLines,
+            )..where((l) => l.listId.equals(list.id))).get())
+            .map((l) => l.itemId)
+            .toSet();
+    final usual = await (_db.select(
+      _db.groceryItems,
+    )..where((i) => i.archived.equals(false) & i.usualQty.isNotNull())).get();
+    var added = 0;
+    for (final item in usual) {
+      if (existing.contains(item.id)) continue;
+      await _db
+          .into(_db.groceryLines)
+          .insert(
+            GroceryLinesCompanion.insert(
+              listId: list.id,
+              itemId: item.id,
+              qty: Value(item.usualQty!),
+              unit: Value(item.defaultUnit),
+              estUnitPrice: Value(item.rate ?? 0),
+            ),
+          );
+      added++;
+    }
+    return added;
+  });
+
+  /// True when at least one item has a usual quantity.
+  Future<bool> hasUsualList() async =>
+      (await (_db.select(_db.groceryItems)
+                ..where(
+                  (i) => i.archived.equals(false) & i.usualQty.isNotNull(),
+                )
+                ..limit(1))
+              .get())
+          .isNotEmpty;
 
   /// Copies the lines of the most recent earlier list into [target]'s list,
   /// as not bought and with no amount paid. Estimates are refreshed from the
-  /// last price paid when known. Items already on the target list are skipped.
+  /// item's current rate when it has one. Items already on the target list are skipped.
   /// Returns how many lines were copied.
   Future<int> copyFromPreviousMonth(Month target) => _db.transaction(() async {
-        final to = await getOrCreateList(target);
+    final to = await getOrCreateList(target);
 
-        final earlier = await (_db.select(_db.groceryLists)
+    final earlier =
+        await (_db.select(_db.groceryLists)
               ..where(
                 (l) =>
                     l.year.isSmallerThanValue(target.year) |
@@ -288,43 +546,44 @@ class GroceryRepository {
               ]))
             .get();
 
-        for (final source in earlier) {
-          final lines = await (_db.select(
-            _db.groceryLines,
-          )..where((l) => l.listId.equals(source.id))).get();
-          if (lines.isEmpty) continue;
+    for (final source in earlier) {
+      final lines = await (_db.select(
+        _db.groceryLines,
+      )..where((l) => l.listId.equals(source.id))).get();
+      if (lines.isEmpty) continue;
 
-          final existing = (await (_db.select(
-            _db.groceryLines,
-          )..where((l) => l.listId.equals(to.id))).get())
+      final existing =
+          (await (_db.select(
+                _db.groceryLines,
+              )..where((l) => l.listId.equals(to.id))).get())
               .map((l) => l.itemId)
               .toSet();
-          final items = {
-            for (final i in await _db.select(_db.groceryItems).get()) i.id: i,
-          };
+      final items = {
+        for (final i in await _db.select(_db.groceryItems).get()) i.id: i,
+      };
 
-          var copied = 0;
-          for (final l in lines) {
-            if (existing.contains(l.itemId)) continue;
-            await _db.into(_db.groceryLines).insert(
+      var copied = 0;
+      for (final l in lines) {
+        if (existing.contains(l.itemId)) continue;
+        await _db
+            .into(_db.groceryLines)
+            .insert(
               GroceryLinesCompanion.insert(
                 listId: to.id,
                 itemId: l.itemId,
                 qty: Value(l.qty),
                 unit: Value(l.unit),
-                estUnitPrice: Value(
-                  items[l.itemId]?.lastUnitPrice ?? l.estUnitPrice,
-                ),
+                estUnitPrice: Value(items[l.itemId]?.rate ?? l.estUnitPrice),
                 store: Value(l.store),
                 notes: Value(l.notes),
               ),
             );
-            copied++;
-          }
-          return copied;
-        }
-        return 0;
-      });
+        copied++;
+      }
+      return copied;
+    }
+    return 0;
+  });
 
   String _clean(String s, String what) {
     final t = s.trim();

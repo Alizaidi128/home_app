@@ -25,12 +25,12 @@ flutter test
 ## Layout
 
 - `lib/app` theme tokens, theme, router, adaptive shell (sidebar >= 840 px, bottom bar below), motion helper
-- `lib/core` shared widgets (AppCard, CountUp, AppProgress, Pressable, Pill) and PKR formatting
+- `lib/core` shared widgets (AppCard, HeroCard, GlassPanel, CircleAction, CountUp, AppProgress, Pressable, Pill, SwipeRow) and PKR formatting
 - `lib/features` home, expenses (+ add), bills, groceries, more
-- `lib/data` Drift tables and database (`db`), one repository per area (`repositories`)
+- `lib/data` Drift tables and database (`db`), one repository per area (`repositories`), `starter_catalogue.dart` (the grocery groups, items and rates from the Excel, loaded into a new or upgraded database)
 - `lib/state` Riverpod providers (UI state and database streams)
 - Font: Manrope (bundled in `assets/fonts`). Icons: Lucide via `lucide_icons_flutter`.
 
 ## Next
 
-Run on the phone → sync over Tailscale → backup and app lock (and database encryption) → charts, export and Excel import.
+Run on the phone → sync over Tailscale → backup and app lock (and database encryption) → charts, export and import of the Excel month tabs.

@@ -5,17 +5,22 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/tokens.dart';
 import '../../core/dates.dart';
+import '../../core/format.dart';
 import '../../core/ui.dart';
 import '../../data/db/database.dart';
 import '../../data/db/month.dart';
 import '../../data/repositories/grocery_repository.dart';
 import '../../state/db_providers.dart';
+import '../../state/providers.dart' show nowProvider;
 
 /// "2 kg", "1.5 L", "3" (no unit).
 String qtyLabel(double qty, String unit) {
   final q = qty == qty.roundToDouble() ? '${qty.toInt()}' : '$qty';
   return unit.isEmpty ? q : '$q $unit';
 }
+
+/// A paid price this far (percent) from the rate list triggers the offer.
+const _rateTolerancePercent = 5;
 
 double? _parseQty(String s) => double.tryParse(s.trim().replaceAll(',', '.'));
 
@@ -24,7 +29,10 @@ final _decimal = FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'));
 // ------------------------------------------------------------ add an item
 
 Future<void> showAddGroceryItemSheet(BuildContext context, Month month) =>
-    showFormSheet<void>(context, builder: (_) => AddGroceryItemForm(month: month));
+    showFormSheet<void>(
+      context,
+      builder: (_) => AddGroceryItemForm(month: month),
+    );
 
 class AddGroceryItemForm extends ConsumerStatefulWidget {
   const AddGroceryItemForm({super.key, required this.month});
@@ -77,15 +85,15 @@ class _AddItemState extends ConsumerState<AddGroceryItemForm> {
     setState(() => _suggestions = found);
   }
 
+  /// Picking a known item fills in everything the rate list knows about it.
   void _pick(GroceryItem item) {
     setState(() {
       _name.text = item.name;
       _name.selection = TextSelection.collapsed(offset: item.name.length);
       _groupId = item.categoryId;
-      if (_unit.text.isEmpty) _unit.text = item.defaultUnit;
-      if (_price.text.isEmpty && item.lastUnitPrice != null) {
-        _price.text = '${item.lastUnitPrice}';
-      }
+      _unit.text = item.defaultUnit;
+      _price.text = item.rate == null ? '' : '${item.rate}';
+      if (item.usualQty != null) _qty.text = qtyLabel(item.usualQty!, '');
     });
   }
 
@@ -115,13 +123,24 @@ class _AddItemState extends ConsumerState<AddGroceryItemForm> {
       categoryId: groupId,
       defaultUnit: _unit.text,
     );
+    final price = int.tryParse(_price.text.trim());
+    // A price typed for an item with no rate yet becomes its rate, so the
+    // rate list fills itself in as you shop.
+    if (price != null && item.rate == null) {
+      await repo.setRate(
+        item.id,
+        price: price,
+        on: ref.read(nowProvider),
+        unit: _unit.text,
+      );
+    }
     final list = await repo.getOrCreateList(widget.month);
     await repo.addLine(
       listId: list.id,
       itemId: item.id,
       qty: qty,
       unit: _unit.text.trim(),
-      estUnitPrice: int.tryParse(_price.text.trim()),
+      estUnitPrice: price,
     );
     if (!mounted) return;
     Navigator.of(context).pop();
@@ -212,7 +231,11 @@ class _AddItemState extends ConsumerState<AddGroceryItemForm> {
         ),
         const SizedBox(height: 16),
         if (match != null && matchGroup != null)
-          Text('Group: ${matchGroup.name}', style: context.text.bodySmall)
+          Text(
+            'Group: ${matchGroup.name}'
+            '${match.rate == null ? '' : '  ·  Rate list: ${pkr(match.rate!)}${match.defaultUnit.isEmpty ? '' : ' per ${match.defaultUnit}'}'}',
+            style: context.text.bodySmall,
+          )
         else if (_typed.isNotEmpty) ...[
           Text('New item. Which group?', style: context.text.labelSmall),
           const SizedBox(height: 8),
@@ -306,18 +329,49 @@ class _LineState extends ConsumerState<GroceryLineForm> {
     );
     final paid = int.tryParse(_paid.text.trim());
     if (paid != null && !_l.bought) {
-      await repo.setBought(_l.id, true, actualPaid: paid); // paying implies bought
+      await repo.setBought(
+        _l.id,
+        true,
+        actualPaid: paid,
+      ); // paying implies bought
     } else {
       await repo.setActualPaid(_l.id, paid);
     }
-    if (mounted) Navigator.of(context).pop();
+    if (!mounted) return;
+
+    // If what you paid per unit differs from the rate list, offer to update
+    // it (never silently). Grabbed now: the sheet is about to close.
+    final item = widget.view.item;
+    final perUnit = paid == null ? null : (paid / qty).round();
+    final rate = item.rate;
+    final off =
+        perUnit != null &&
+        (rate == null ||
+            (perUnit - rate).abs() * 100 >= rate * _rateTolerancePercent);
+    final messenger = ScaffoldMessenger.of(context);
+    final now = ref.read(nowProvider);
+    final unit = _unit.text.trim();
+    Navigator.of(context).pop();
+    if (off) {
+      final label = unit.isEmpty ? '' : ' per $unit';
+      showSnackOn(
+        messenger,
+        rate == null
+            ? '${item.name} cost ${pkr(perUnit)}$label. Save it as its rate?'
+            : '${item.name} cost ${pkr(perUnit)}$label, rate list says ${pkr(rate)}.',
+        actionLabel: rate == null ? 'Save rate' : 'Update rate',
+        onAction: () =>
+            repo.setRate(item.id, price: perUnit, on: now, unit: unit),
+      );
+    }
   }
 
   Future<void> _delete() async {
     final ok = await confirmDialog(
       context,
       title: 'Remove ${widget.view.item.name}?',
-      message: 'It leaves this month\'s list. The item stays in your catalogue.',
+      message:
+          'It leaves this month\'s list. The item stays in your catalogue.',
       confirmLabel: 'Remove',
     );
     if (!ok || !mounted) return;

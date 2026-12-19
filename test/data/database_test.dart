@@ -14,7 +14,7 @@ void main() {
     setUp(() => db = memoryDb());
     tearDown(() => db.close());
 
-    test('seeds spending and grocery categories on first open', () async {
+    test('seeds the spending categories on first open', () async {
       final cats = await CategoryRepository(db).getAll();
       expect(cats.map((c) => c.name), [
         'Rent',
@@ -24,21 +24,21 @@ void main() {
         'Dining',
         'Other',
       ]);
-      final groups = await db.select(db.groceryCategories).get();
-      expect(groups.map((g) => g.name), contains('Vegetables'));
-      expect(groups, hasLength(6));
+      // The grocery catalogue starts empty unless the starter one is asked for.
     });
 
     test('foreign keys are enforced', () async {
       expect(
-        () => db.into(db.expenses).insert(
-          ExpensesCompanion.insert(
-            title: 'x',
-            categoryId: 9999,
-            amount: 10,
-            date: DateTime(2026, 12, 1),
-          ),
-        ),
+        () => db
+            .into(db.expenses)
+            .insert(
+              ExpensesCompanion.insert(
+                title: 'x',
+                categoryId: 9999,
+                amount: 10,
+                date: DateTime(2026, 12, 1),
+              ),
+            ),
         throwsA(anything),
       );
     });
@@ -46,23 +46,25 @@ void main() {
     test('zero or negative amounts are rejected by the database', () async {
       final cat = (await CategoryRepository(db).getAll()).first;
       expect(
-        () => db.into(db.expenses).insert(
-          ExpensesCompanion.insert(
-            title: 'x',
-            categoryId: cat.id,
-            amount: 0,
-            date: DateTime(2026, 12, 1),
-          ),
-        ),
+        () => db
+            .into(db.expenses)
+            .insert(
+              ExpensesCompanion.insert(
+                title: 'x',
+                categoryId: cat.id,
+                amount: 0,
+                date: DateTime(2026, 12, 1),
+              ),
+            ),
         throwsA(anything),
       );
     });
 
     test('a month budget row must be 1-12', () async {
       expect(
-        () => db.into(db.budgets).insert(
-          BudgetsCompanion.insert(year: 2026, month: 13, amount: 1),
-        ),
+        () => db
+            .into(db.budgets)
+            .insert(BudgetsCompanion.insert(year: 2026, month: 13, amount: 1)),
         throwsA(anything),
       );
     });

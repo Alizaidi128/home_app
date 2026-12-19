@@ -15,6 +15,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.warnBg,
     required this.warnInk,
     required this.categories,
+    required this.shadow,
+    required this.heroTop,
+    required this.heroBottom,
+    required this.ambient,
   });
 
   final Color ground;
@@ -28,6 +32,18 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color warnBg;
   final Color warnInk;
   final List<Color> categories;
+
+  bool get isDark => ground.computeLuminance() < 0.5;
+
+  /// Base colour of drop shadows (tinted, never pure black).
+  final Color shadow;
+
+  /// Gradient of the hero card, top-left to bottom-right.
+  final Color heroTop;
+  final Color heroBottom;
+
+  /// Soft glow painted behind every page.
+  final Color ambient;
 
   static const light = AppPalette(
     ground: Color(0xFFF5F3EE),
@@ -46,12 +62,16 @@ class AppPalette extends ThemeExtension<AppPalette> {
       Color(0xFF3E63A8),
       Color(0xFF8A4F7D),
     ],
+    shadow: Color(0xFF1B3A32),
+    heroTop: Color(0xFF16A08A),
+    heroBottom: Color(0xFF07503F),
+    ambient: Color(0xFF3DBFA5),
   );
 
   static const dark = AppPalette(
-    ground: Color(0xFF0F1714),
-    surface: Color(0xFF17211D),
-    line: Color(0xFF26332D),
+    ground: Color(0xFF080F0D),
+    surface: Color(0xFF16231F),
+    line: Color(0xFF2B3F38),
     ink: Color(0xFFEAF1ED),
     muted: Color(0xFF9DB0A7),
     accent: Color(0xFF4CD0B3),
@@ -65,6 +85,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
       Color(0xFF7FA2E8),
       Color(0xFFC98BBB),
     ],
+    shadow: Color(0xFF000000),
+    heroTop: Color(0xFF22B59A),
+    heroBottom: Color(0xFF0A5C4E),
+    ambient: Color(0xFF2EC4A5),
   );
 
   @override
@@ -80,6 +104,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? warnBg,
     Color? warnInk,
     List<Color>? categories,
+    Color? shadow,
+    Color? heroTop,
+    Color? heroBottom,
+    Color? ambient,
   }) {
     return AppPalette(
       ground: ground ?? this.ground,
@@ -93,6 +121,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
       warnBg: warnBg ?? this.warnBg,
       warnInk: warnInk ?? this.warnInk,
       categories: categories ?? this.categories,
+      shadow: shadow ?? this.shadow,
+      heroTop: heroTop ?? this.heroTop,
+      heroBottom: heroBottom ?? this.heroBottom,
+      ambient: ambient ?? this.ambient,
     );
   }
 
@@ -115,6 +147,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
         for (var i = 0; i < categories.length; i++)
           l(categories[i], other.categories[i]),
       ],
+      shadow: l(shadow, other.shadow),
+      heroTop: l(heroTop, other.heroTop),
+      heroBottom: l(heroBottom, other.heroBottom),
+      ambient: l(ambient, other.ambient),
     );
   }
 }
@@ -146,4 +182,96 @@ abstract final class Motion {
   static const Duration base = Duration(milliseconds: 220);
   static const Duration slow = Duration(milliseconds: 240);
   static const Curve curve = Curves.easeOutCubic;
+}
+
+/// Soft layered depth: a tight contact shadow plus a wide, faint ambient one.
+/// Colours come from the palette so they work in light and dark.
+abstract final class Depth {
+  /// Cards resting on the page.
+  static List<BoxShadow> card(AppPalette p) => [
+    BoxShadow(
+      color: p.shadow.withValues(alpha: p.isDark ? 0.55 : 0.07),
+      blurRadius: 3,
+      offset: const Offset(0, 1),
+    ),
+    BoxShadow(
+      color: p.shadow.withValues(alpha: p.isDark ? 0.55 : 0.10),
+      blurRadius: 28,
+      spreadRadius: -4,
+      offset: const Offset(0, 12),
+    ),
+    if (p.isDark)
+      BoxShadow(
+        color: p.accent.withValues(alpha: 0.10),
+        blurRadius: 36,
+        spreadRadius: -10,
+        offset: const Offset(0, 14),
+      ),
+  ];
+
+  /// A card under the mouse: it lifts, so the shadow grows and picks up colour.
+  static List<BoxShadow> lifted(AppPalette p) => [
+    BoxShadow(
+      color: p.shadow.withValues(alpha: p.isDark ? 0.6 : 0.10),
+      blurRadius: 4,
+      offset: const Offset(0, 2),
+    ),
+    BoxShadow(
+      color: p.shadow.withValues(alpha: p.isDark ? 0.6 : 0.16),
+      blurRadius: 40,
+      spreadRadius: -4,
+      offset: const Offset(0, 22),
+    ),
+    BoxShadow(
+      color: p.accent.withValues(alpha: p.isDark ? 0.22 : 0.12),
+      blurRadius: 40,
+      spreadRadius: -8,
+      offset: const Offset(0, 18),
+    ),
+  ];
+
+  /// A card being pressed: it sinks, so the shadow shrinks.
+  static List<BoxShadow> pressed(AppPalette p) => [
+    BoxShadow(
+      color: p.shadow.withValues(alpha: p.isDark ? 0.30 : 0.07),
+      blurRadius: 1,
+      offset: const Offset(0, 1),
+    ),
+    BoxShadow(
+      color: p.shadow.withValues(alpha: p.isDark ? 0.2 : 0.05),
+      blurRadius: 10,
+      spreadRadius: -3,
+      offset: const Offset(0, 4),
+    ),
+  ];
+
+  /// Floating things: the tab bar, sheets, the + button.
+  static List<BoxShadow> floating(AppPalette p) => [
+    BoxShadow(
+      color: p.shadow.withValues(alpha: p.isDark ? 0.45 : 0.10),
+      blurRadius: 4,
+      offset: const Offset(0, 2),
+    ),
+    BoxShadow(
+      color: p.shadow.withValues(alpha: p.isDark ? 0.50 : 0.16),
+      blurRadius: 36,
+      spreadRadius: -6,
+      offset: const Offset(0, 16),
+    ),
+  ];
+
+  /// A coloured glow under an accent surface (hero card, + button).
+  static List<BoxShadow> glow(Color color, {double strength = 1}) => [
+    BoxShadow(
+      color: color.withValues(alpha: 0.30 * strength),
+      blurRadius: 28,
+      spreadRadius: -6,
+      offset: const Offset(0, 14),
+    ),
+    BoxShadow(
+      color: color.withValues(alpha: 0.18 * strength),
+      blurRadius: 4,
+      offset: const Offset(0, 2),
+    ),
+  ];
 }

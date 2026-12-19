@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/tokens.dart';
@@ -47,6 +48,24 @@ class ExpenseRow extends StatelessWidget {
                   '${c.name}  ·  ${dayLabel(e.date, now)}',
                   style: context.text.bodySmall,
                 ),
+                if (e.note != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Row(
+                      children: [
+                        Icon(LucideIcons.stickyNote, size: 12, color: p.muted),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            e.note!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.text.bodySmall,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
               ],
             ),
           ),
