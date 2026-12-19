@@ -4,8 +4,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/motion.dart';
 import '../../app/tokens.dart';
+import '../../core/format.dart';
 import '../../core/widgets.dart';
+import '../../state/db_providers.dart';
 import '../../state/providers.dart';
+import '../home/home_screen.dart' show editBudget;
 
 class MoreScreen extends ConsumerWidget {
   const MoreScreen({super.key});
@@ -14,6 +17,7 @@ class MoreScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final p = context.palette;
     final mode = ref.watch(themeModeProvider);
+    final budget = ref.watch(budgetProvider(ref.watch(currentMonthProvider))).value;
 
     Widget modeBtn(String label, IconData icon, ThemeMode m) => Expanded(
       child: Pressable(
@@ -89,6 +93,31 @@ class MoreScreen extends ConsumerWidget {
         ).reveal(context, 1),
         const SizedBox(height: 16),
         AppCard(
+          onTap: () => editBudget(context, ref, current: budget),
+          child: Row(
+            children: [
+              CategoryBadge(icon: LucideIcons.wallet, color: p.accent),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Monthly budget', style: context.text.titleSmall),
+                    Text(
+                      budget == null || budget <= 0
+                          ? 'Not set yet'
+                          : pkr(budget),
+                      style: context.text.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              Icon(LucideIcons.pencil, size: 18, color: p.muted),
+            ],
+          ),
+        ).reveal(context, 2),
+        const SizedBox(height: 16),
+        AppCard(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
           child: Column(
             children: [
@@ -105,7 +134,7 @@ class MoreScreen extends ConsumerWidget {
               later(LucideIcons.lock, 'App lock', 'Fingerprint or PIN'),
             ],
           ),
-        ).reveal(context, 2),
+        ).reveal(context, 3),
       ],
     );
   }

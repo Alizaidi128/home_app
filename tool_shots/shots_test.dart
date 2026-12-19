@@ -1,5 +1,7 @@
-// Renders PNG screenshots of key screens with the real fonts.
+// Renders PNG screenshots of key screens with the real fonts, on sample data
+// in an in-memory database (nothing touches the real database file).
 // Run: flutter test tool_shots/shots_test.dart --update-goldens
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -7,8 +9,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:home_app/app/router.dart';
 import 'package:home_app/main.dart';
+import 'package:home_app/state/db_providers.dart';
 import 'package:home_app/state/providers.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../test/helpers/harness.dart';
 
 Future<void> shot(
   WidgetTester t,
@@ -16,7 +21,10 @@ Future<void> shot(
   Size size,
   String route, {
   ThemeMode mode = ThemeMode.light,
+  bool seeded = true,
 }) async {
+  final h = await harness(t);
+  if (seeded) await h.seed();
   t.view.physicalSize = size * 2;
   t.view.devicePixelRatio = 2;
   addTearDown(t.view.reset);
@@ -25,12 +33,18 @@ Future<void> shot(
     RepaintBoundary(
       key: key,
       child: ProviderScope(
-        overrides: [themeModeProvider.overrideWith(() => _Fixed(mode))],
+        overrides: [
+          databaseProvider.overrideWithValue(h.db),
+          nowProvider.overrideWithValue(testNow),
+          themeModeProvider.overrideWith(() => _Fixed(mode)),
+        ],
         child: const HomeApp(),
       ),
     ),
   );
-  appRouter.go(route);
+  ProviderScope.containerOf(t.element(find.byType(MaterialApp)))
+      .read(routerProvider)
+      .go(route);
   await t.pumpAndSettle(const Duration(milliseconds: 100));
   await expectLater(find.byKey(key), matchesGoldenFile('out/$name.png'));
 }
@@ -42,51 +56,58 @@ class _Fixed extends ThemeModeNotifier {
   ThemeMode build() => m;
 }
 
+/// Finds a package's folder through the pub resolution file, so this works
+/// on any machine and with any shell.
+String packageDir(String name) {
+  final config =
+      jsonDecode(File('.dart_tool/package_config.json').readAsStringSync())
+          as Map<String, dynamic>;
+  final pkg = (config['packages'] as List).cast<Map<String, dynamic>>()
+      .firstWhere((p) => p['name'] == name);
+  final root = Uri.parse(pkg['rootUri'] as String);
+  return Directory.current.uri
+      .resolve('.dart_tool/')
+      .resolveUri(root)
+      .toFilePath();
+}
+
 void main() {
   setUpAll(() async {
     final loader = FontLoader('Manrope')
       ..addFont(
         Future.value(
-          File('assets/fonts/Manrope.ttf')
-              .readAsBytesSync()
-              .buffer
-              .asByteData(),
+          File('assets/fonts/Manrope.ttf').readAsBytesSync().buffer.asByteData(),
         ),
       );
     await loader.load();
     final lucide = FontLoader('packages/lucide_icons_flutter/Lucide')
       ..addFont(
         Future.value(
-          File(
-            '${Platform.environment['HOME']}/.pub-cache/hosted/pub.dev/lucide_icons_flutter-4.0.5/assets/lucide.ttf',
-          ).readAsBytesSync().buffer.asByteData(),
+          File('${packageDir('lucide_icons_flutter')}/assets/lucide.ttf')
+              .readAsBytesSync()
+              .buffer
+              .asByteData(),
         ),
       );
     await lucide.load();
   });
 
-  testWidgets(
-    'phone home',
-    (t) => shot(t, 'phone_home', const Size(390, 844), '/home'),
-  );
+  const phone = Size(390, 844);
+  const tall = Size(390, 1100);
+  testWidgets('phone home', (t) => shot(t, 'phone_home', tall, '/home'));
   testWidgets(
     'phone home dark',
-    (t) => shot(
-      t,
-      'phone_home_dark',
-      const Size(390, 844),
-      '/home',
-      mode: ThemeMode.dark,
-    ),
+    (t) => shot(t, 'phone_home_dark', tall, '/home', mode: ThemeMode.dark),
   );
   testWidgets(
-    'phone groceries',
-    (t) => shot(t, 'phone_groceries', const Size(390, 844), '/groceries'),
+    'phone home empty',
+    (t) => shot(t, 'phone_home_empty', tall, '/home', seeded: false),
   );
-  testWidgets(
-    'phone add',
-    (t) => shot(t, 'phone_add', const Size(390, 844), '/add'),
-  );
+  testWidgets('phone spending', (t) => shot(t, 'phone_spending', phone, '/expenses'));
+  testWidgets('phone bills', (t) => shot(t, 'phone_bills', phone, '/bills'));
+  testWidgets('phone groceries', (t) => shot(t, 'phone_groceries', phone, '/groceries'));
+  testWidgets('phone add', (t) => shot(t, 'phone_add', phone, '/add'));
+  testWidgets('phone more', (t) => shot(t, 'phone_more', phone, '/more'));
   testWidgets(
     'desktop home',
     (t) => shot(t, 'desktop_home', const Size(1280, 800), '/home'),

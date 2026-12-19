@@ -1,5 +1,6 @@
-import 'package:go_router/go_router.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../features/bills/bills_screen.dart';
 import '../features/expenses/add_expense_screen.dart';
@@ -54,7 +55,14 @@ CustomTransitionPage<void> _slideUp(GoRouterState s, Widget child) {
   );
 }
 
-final appRouter = GoRouter(
+/// One router per running app (and per test), disposed with its scope.
+final routerProvider = Provider<GoRouter>((ref) {
+  final router = _buildRouter();
+  ref.onDispose(router.dispose);
+  return router;
+});
+
+GoRouter _buildRouter() => GoRouter(
   initialLocation: '/home',
   routes: [
     ShellRoute(
@@ -86,6 +94,13 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/add',
       pageBuilder: (c, s) => _slideUp(s, const AddExpenseScreen()),
+    ),
+    GoRoute(
+      path: '/expense/:id',
+      pageBuilder: (c, s) => _slideUp(
+        s,
+        AddExpenseScreen(expenseId: int.parse(s.pathParameters['id']!)),
+      ),
     ),
   ],
 );

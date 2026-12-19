@@ -20,28 +20,39 @@ Owner: Ali, a software engineer in Karachi. Personal project for his new rental 
 6. **Motion matters:** 180-240 ms ease-out, fade-through page transitions, staggered entrances, count-up numbers once, progress bars fill on load, press-scale on taps. Everything must respect reduce-motion (`reduceMotion()` in `lib/app/motion.dart`).
 7. Discarded ideas: a custom app for his car (not interested anymore). Do not add vehicle features.
 
-## Current state (Phase 0 done, Phase 1 done except the app icon)
+## Current state (Phases 0 to 3 done; every screen reads and writes the database)
 
 Starter project runs on Windows and was checked by Ali ("the UI is great"). Android has not been run yet.
 
 - Flutter 3.50.3 stable (Dart 3.14.3), pinned in `.fvmrc`. SDK at `D:\src\flutter`.
 - Windows build uses Visual Studio Build Tools 2022 (C++ workload present). JDK 17. Android SDK and cmdline-tools are **not installed yet**.
 - Flutter 3.50 deprecates `package:flutter/material.dart`. **Import `package:material_ui/material_ui.dart`** as the project does.
-- Packages: `flutter_riverpod` 3, `go_router` 18, `lucide_icons_flutter`, `flutter_animate`, `material_ui`.
+- Packages: `flutter_riverpod` 3, `go_router` 18, `lucide_icons_flutter`, `flutter_animate`, `material_ui`. Phase 2 added, pinned exactly: `drift` 2.36.0, `drift_flutter` 0.3.1, `path_provider` 2.1.7, dev `drift_dev` 2.36.0 and `build_runner` 2.17.2.
+- **Database (Phase 2, unencrypted by Ali's decision; encryption is deferred to Phase 6).** Drift on SQLite, schema version 1. After changing `lib/data/db/tables.dart` run `dart run build_runner build`, and if the schema changed bump `schemaVersion`, then `dart run drift_dev schema dump lib/data/db/database.dart drift_schemas/` and add a migration step. Generated `*.g.dart` files are committed.
+  - Money is whole PKR in integer columns. "Day" dates are local midnight. Month scoping uses `Month` in `lib/data/db/month.dart`.
+  - Tables: categories, expenses, bills, grocery_categories, grocery_items (catalogue), grocery_lists (one per month), grocery_lines, budgets. A month with no budget row inherits the latest earlier one.
+  - Paying a bill (`BillRepository.markPaid`) writes an expense with `billId` set and moves a monthly bill to its next due date (keeping its day of month); the Bills "Paid" tab reads those expenses.
+  - The database file is `D:\Personal\home_app_db\home.sqlite` on Windows (Ali's choice; override per machine with `--dart-define=HOME_DB_DIR=<folder>`). If the folder cannot be created the app fails loudly rather than using another folder. `main()` opens it before the first frame.
+  - **This is Ali's office laptop: use sample or dummy data only here.** Real household data belongs on his personal devices.
+- **Windows needs Developer Mode** (symlink support) to build or run now that the app has plugins. `flutter test`, `flutter analyze` and `build_runner` work without it. It is still off on the office laptop, so the Windows app has not been run with the database yet; all Phase 3 checking was done with widget tests and real-font screenshots (`tool_shots`). First thing to do once Developer Mode is on: `flutter run -d windows` and click through a month.
 - Layout: sidebar at width >= 840, bottom bar with raised + button below that. "More" is reached from the Home header on phones.
-- Screens (all on sample data in `lib/data/sample.dart`): Home, Spending (+ filters), Add expense (keypad), Bills (Upcoming/Paid), Groceries (tick items, live totals), More (theme switch, "Later" placeholders).
-- `tool_shots/shots_test.dart` renders PNG screenshots with real fonts: `flutter test tool_shots/shots_test.dart --update-goldens`. Normal widget tests use the Ahem font, so icons and text widths differ from the real app.
+- **Phase 3 screens, all on real data:** Home (budget hero "Left this month" / "Over budget by", due soon, where it went, recent; tap the hero to set the budget), Spending (month switcher, category filter, tap a row to edit or delete), Add/edit expense (keypad, category chips, optional title that defaults to the category name, date), Bills (Upcoming/Paid; "Paid" asks for the amount then records an expense and moves the due date; add/edit/delete bills), Groceries (a list per month, grouped by category, tick items, add by typing with suggestions, copy last month, edit qty/unit/estimate/actual paid/store/notes), More (theme, monthly budget).
+- Design decisions in Phase 3: money is whole rupees. Grocery "actually paid" is **not** added to Spending automatically (avoids double counting; revisit if Ali wants it). The expense `note` column has no UI yet. `nowProvider` does not refresh after midnight. A budget applies from the month it is set and carries forward. Bills default to the Utilities category. The router is a provider (`routerProvider`), not a global.
+- `tool_shots/shots_test.dart` renders PNG screenshots with real fonts on seeded in-memory data (it reuses `test/helpers/harness.dart`): `flutter test tool_shots/shots_test.dart --update-goldens`. Normal widget tests use the Ahem font, so icons and text widths differ from the real app.
+- Tests: `test/screens_test.dart` drives every screen through the real app against an in-memory database. Use the harness (`harness(tester)`, `h.seed()`, `h.open(route)`); keep the tear-down that pumps one second before closing the database, or drift's stream timers hang the run. Lists only build what fits on screen, so use `phoneTall` when a test needs to see all of a page.
 - Git: private repo https://github.com/Alizaidi128/home_app, branch `main`, HTTPS. **Commit locally, but push only when Ali says so.**
 - Windows: minimum window 420x640 logical px (`WM_GETMINMAXINFO` in `windows/runner/win32_window.cpp`, DPI-aware). Product name "Home" in `windows/runner/Runner.rc`; the exe stays `home_app.exe`.
-- Not done yet: app icon (`windows/runner/resources/app_icon.ico` is still the Flutter default), any real data.
+- App icon: Lucide `house` in paper `#F5F3EE` on a deep teal `#0E6B5E` rounded square (option A, chosen by Ali). Source in `assets/icon/app_icon.svg`. Regenerate `windows/runner/resources/app_icon.ico` (7 sizes, PNG-compressed) with `flutter test tool_shots/make_icon_test.dart`. The same glyph is meant for the Android launcher icon in Phase 4.
+- Not done yet: Android (Phase 4), sync, backup, app lock, charts, Excel import.
 
 ## Folder map
 
 - `lib/app` tokens, theme, router, adaptive shell, motion helper
 - `lib/core` shared widgets (AppCard, CountUp, AppProgress, Pressable, Pill, PageBody) and formatting
 - `lib/features/<name>` home, expenses, bills, groceries, more
-- `lib/data/sample.dart` sample data, to be replaced by Drift
-- `lib/state/providers.dart` Riverpod providers
+- `lib/data/db` Drift tables, database, `Month` helper; `lib/data/repositories` one repository per area
+- `lib/state/providers.dart` UI state; `lib/state/db_providers.dart` database, repositories and the streams screens will watch
+- `drift_schemas/` schema dumps used for migrations; `test/data` database and repository tests
 
 ## Coding rules
 
@@ -66,7 +77,7 @@ Starter project runs on Windows and was checked by Ali ("the UI is great"). Andr
 
 **Phase 2: Local database.** Drift with encrypted SQLite. Tables for categories, expenses, bills, grocery items, grocery lists and the budget. Repositories, Riverpod providers, default categories, migrations. Done when data survives closing the app.
 
-**Phase 3: Real screens**, in this order: (1) Add expense and the Spending list with edit and delete, (2) Bills with recurring bills, mark as paid and due dates, (3) Groceries with monthly lists, category and item picker, copy last month, actual vs estimated price, (4) Home dashboard from real data, (5) budget setting and "left this month". Done when Ali can run his month in the app instead of Excel.
+**Phase 3: Real screens. Done (not yet run on a real Windows build, see Developer Mode above).** In this order: (1) Add expense and the Spending list with edit and delete, (2) Bills with recurring bills, mark as paid and due dates, (3) Groceries with monthly lists, category and item picker, copy last month, actual vs estimated price, (4) Home dashboard from real data, (5) budget setting and "left this month". Done when Ali can run his month in the app instead of Excel.
 
 **Phase 4: On his phone.** Install Android command-line tools only, set `ANDROID_HOME`, wireless debugging, profile-mode smoothness test, APK from GitHub Actions. Done when the app installs and runs smoothly on his phone.
 

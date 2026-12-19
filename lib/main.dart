@@ -3,10 +3,22 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app/router.dart';
 import 'app/theme.dart';
+import 'data/db/database.dart';
+import 'state/db_providers.dart';
 import 'state/providers.dart';
 
-void main() {
-  runApp(const ProviderScope(child: HomeApp()));
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Open (and on first run create, migrate and seed) the database before the
+  // first frame, so a broken database fails loudly instead of showing wrong data.
+  final db = AppDatabase.open();
+  await db.ensureReady();
+  runApp(
+    ProviderScope(
+      overrides: [databaseProvider.overrideWithValue(db)],
+      child: const HomeApp(),
+    ),
+  );
 }
 
 class HomeApp extends ConsumerWidget {
@@ -21,7 +33,7 @@ class HomeApp extends ConsumerWidget {
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),
       themeMode: mode,
-      routerConfig: appRouter,
+      routerConfig: ref.watch(routerProvider),
     );
   }
 }
