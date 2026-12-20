@@ -49,49 +49,70 @@ void main() {
     });
   });
 
-  group('release parsing', () {
-    Map<String, dynamic> release({String tag = 'v1.1.0', String? url}) => {
-      'tag_name': tag,
-      'body': 'New things',
-      'assets': [
-        {
-          'name': 'home-app-windows.zip',
-          'browser_download_url': 'https://github.com/x/win.zip',
-          'size': 10,
-        },
-        {
-          'name': 'home-app-android.apk',
-          'browser_download_url': url ?? 'https://github.com/x/app.apk',
-          'size': 20,
-          'digest': 'sha256:ABCDEF',
-        },
-      ],
+  group('latest.json', () {
+    Map<String, dynamic> manifest({
+      String version = '1.1.0',
+      String file = 'home-app-android.apk',
+      String? sha,
+    }) => {
+      'version': version,
+      'notes': ' New things ',
+      'android': {'file': file, 'size': 20, 'sha256': sha ?? ('ab' * 32)},
+      'windows': {
+        'file': 'home-app-windows.zip',
+        'size': 10,
+        'sha256': 'cd' * 32,
+      },
     };
 
-    test('picks the file for this platform', () {
-      final a = UpdateInfo.fromRelease(release(), 'home-app-android.apk')!;
+    test('picks the entry for this platform and builds the link itself', () {
+      final a = UpdateInfo.fromManifest(manifest(), 'android', 'me/repo')!;
       expect(a.version.toString(), '1.1.0');
       expect(a.size, 20);
-      expect(a.sha256, 'ABCDEF');
+      expect(a.sha256, 'ab' * 32);
       expect(a.notes, 'New things');
-      final w = UpdateInfo.fromRelease(release(), 'home-app-windows.zip')!;
-      expect(w.url, endsWith('win.zip'));
-      expect(w.sha256, isNull);
+      expect(
+        a.url,
+        'https://github.com/me/repo/releases/download/v1.1.0/home-app-android.apk',
+      );
+      final w = UpdateInfo.fromManifest(manifest(), 'windows', 'me/repo')!;
+      expect(w.url, endsWith('/home-app-windows.zip'));
     });
 
-    test('refuses plain http downloads, odd tags and missing files', () {
-      expect(
-        UpdateInfo.fromRelease(
-          release(url: 'http://x/app.apk'),
-          'home-app-android.apk',
-        ),
-        isNull,
-      );
-      expect(
-        UpdateInfo.fromRelease(release(tag: 'nightly'), 'home-app-android.apk'),
-        isNull,
-      );
-      expect(UpdateInfo.fromRelease(release(), 'other.bin'), isNull);
+    test(
+      'refuses odd versions, missing platforms and file names with paths',
+      () {
+        expect(
+          UpdateInfo.fromManifest(
+            manifest(version: 'nightly'),
+            'android',
+            'r/r',
+          ),
+          isNull,
+        );
+        expect(UpdateInfo.fromManifest(manifest(), 'linux', 'r/r'), isNull);
+        expect(
+          UpdateInfo.fromManifest(
+            manifest(file: '../../evil.apk'),
+            'android',
+            'r/r',
+          ),
+          isNull,
+        );
+        expect(
+          UpdateInfo.fromManifest(manifest(file: 'a b.apk'), 'android', 'r/r'),
+          isNull,
+        );
+      },
+    );
+
+    test('a malformed checksum is ignored rather than trusted', () {
+      final a = UpdateInfo.fromManifest(
+        manifest(sha: 'xyz'),
+        'android',
+        'r/r',
+      )!;
+      expect(a.sha256, isNull);
     });
   });
 
@@ -115,13 +136,13 @@ void main() {
     }) {
       final client = MockClient((req) async {
         requested.add(req.url);
-        if (req.url.host == 'api.github.com') return latest(req);
+        if (req.url.path.endsWith('/latest.json')) return latest(req);
         return http.Response.bytes(download ?? apk, 200);
       });
       final c = ProviderContainer(
         overrides: [
           updateClientProvider.overrideWithValue(client),
-          updateAssetProvider.overrideWithValue(UpdateInfo.androidAsset),
+          updatePlatformProvider.overrideWithValue(UpdateInfo.android),
           updateFolderProvider.overrideWith((ref) async => folder),
           updateInstallerProvider.overrideWithValue(installer),
         ],
@@ -130,19 +151,17 @@ void main() {
       return c;
     }
 
-    http.Response releaseJson(String tag, {String? digest, int? size}) =>
+    // What the release workflow publishes as latest.json.
+    http.Response releaseJson(String tag, {String? sha, int? size}) =>
         http.Response(
           jsonEncode({
-            'tag_name': tag,
-            'body': 'Notes',
-            'assets': [
-              {
-                'name': UpdateInfo.androidAsset,
-                'browser_download_url': 'https://example.com/app.apk',
-                'size': size ?? apk.length,
-                'digest': ?digest,
-              },
-            ],
+            'version': tag.replaceFirst('v', ''),
+            'notes': 'Notes',
+            'android': {
+              'file': 'home-app-android.apk',
+              'size': size ?? apk.length,
+              'sha256': ?sha,
+            },
           }),
           200,
         );
@@ -153,7 +172,11 @@ void main() {
       final s = c.read(updateProvider);
       expect(s.phase, UpdatePhase.available);
       expect(s.info!.version.toString(), '99.0.0');
-      expect(requested.single.path, '/repos/$updateRepo/releases/latest');
+      expect(requested.single.host, 'github.com');
+      expect(
+        requested.single.path,
+        '/$updateRepo/releases/latest/download/latest.json',
+      );
     });
 
     test('the same or an older version is up to date', () async {
@@ -181,7 +204,7 @@ void main() {
       'downloads, verifies the checksum and hands over to the installer',
       () async {
         final c = containerFor(
-          (_) => releaseJson('v99.0.0', digest: 'sha256:${hex(sha256(apk))}'),
+          (_) => releaseJson('v99.0.0', sha: hex(sha256(apk))),
         );
         final service = c.read(updateProvider.notifier);
         await service.check();
@@ -194,9 +217,7 @@ void main() {
     test(
       'a download that does not match its checksum is thrown away',
       () async {
-        final c = containerFor(
-          (_) => releaseJson('v99.0.0', digest: 'sha256:${'0' * 64}'),
-        );
+        final c = containerFor((_) => releaseJson('v99.0.0', sha: '0' * 64));
         final service = c.read(updateProvider.notifier);
         await service.check();
         await service.install();

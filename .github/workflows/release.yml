@@ -1,6 +1,7 @@
 # Publishes a release when a version tag is pushed (git tag v1.2.0 && git push
-# origin v1.2.0). The apps' "Check for updates" reads the latest release and
-# downloads the two files named below, so keep their names.
+# origin v1.2.0). The apps' "Check for updates" reads latest.json from the
+# latest release and downloads the two app files named below, so keep those
+# three names.
 name: Release
 on:
   push:
@@ -83,5 +84,20 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" home-app-android.apk home-app-windows.zip \
-            --repo "${GITHUB_REPOSITORY}" --title "Home ${GITHUB_REF_NAME}" --generate-notes
+          ver="${GITHUB_REF_NAME#v}"
+          gh api "repos/${GITHUB_REPOSITORY}/releases/generate-notes" \
+            -f tag_name="${GITHUB_REF_NAME}" --jq .body > notes.md
+          # latest.json is what the apps read to learn the newest version. They
+          # fetch it through the normal download link, so it has no API limit.
+          jq -n --arg v "$ver" --rawfile notes notes.md \
+            --argjson asize "$(stat -c%s home-app-android.apk)" \
+            --arg ahash "$(sha256sum home-app-android.apk | cut -d' ' -f1)" \
+            --argjson wsize "$(stat -c%s home-app-windows.zip)" \
+            --arg whash "$(sha256sum home-app-windows.zip | cut -d' ' -f1)" \
+            '{version: $v, notes: $notes,
+              android: {file: "home-app-android.apk", size: $asize, sha256: $ahash},
+              windows: {file: "home-app-windows.zip", size: $wsize, sha256: $whash}}' \
+            > latest.json
+          cat latest.json
+          gh release create "${GITHUB_REF_NAME}" home-app-android.apk home-app-windows.zip latest.json \
+            --repo "${GITHUB_REPOSITORY}" --title "Home ${GITHUB_REF_NAME}" --notes-file notes.md

@@ -74,16 +74,18 @@ final updateQuitProvider = Provider<Future<void> Function()>(
   (ref) => () async {},
 );
 
-/// Which file of a release this platform downloads.
-final updateAssetProvider = Provider<String?>((ref) {
-  if (Platform.isAndroid) return UpdateInfo.androidAsset;
-  if (Platform.isWindows) return UpdateInfo.windowsAsset;
+/// Which entry of `latest.json` this platform uses; null where updating is not
+/// offered.
+final updatePlatformProvider = Provider<String?>((ref) {
+  if (Platform.isAndroid) return UpdateInfo.android;
+  if (Platform.isWindows) return UpdateInfo.windows;
   return null;
 });
 
 /// "Is there a newer version on GitHub?", and downloading and installing it.
-/// The only thing sent is an ordinary request for the repository's latest
-/// release; nothing about you or your data.
+/// It reads `latest.json` from the repository's newest release through the
+/// ordinary download link (no API, so no 60-an-hour limit). Nothing about you
+/// or your data is sent.
 class UpdateService extends Notifier<UpdateState> {
   static const checkEvery = Duration(hours: 6);
   Timer? _timer;
@@ -93,7 +95,7 @@ class UpdateService extends Notifier<UpdateState> {
     ref.onDispose(() => _timer?.cancel());
     // Never in `flutter test`: no stray network calls.
     if (!Platform.environment.containsKey('FLUTTER_TEST') &&
-        ref.read(updateAssetProvider) != null) {
+        ref.read(updatePlatformProvider) != null) {
       _timer = Timer(const Duration(seconds: 6), _auto);
     }
     return const UpdateState();
@@ -111,8 +113,8 @@ class UpdateService extends Notifier<UpdateState> {
 
   Future<void> check() async {
     if (state.busy) return;
-    final asset = ref.read(updateAssetProvider);
-    if (asset == null) {
+    final platform = ref.read(updatePlatformProvider);
+    if (platform == null) {
       state = const UpdateState(
         phase: UpdatePhase.error,
         message: 'Updates are offered on Android and Windows.',
@@ -129,11 +131,11 @@ class UpdateService extends Notifier<UpdateState> {
       final res = await ref
           .read(updateClientProvider)
           .get(
-            Uri.https('api.github.com', '/repos/$updateRepo/releases/latest'),
-            headers: const {
-              'Accept': 'application/vnd.github+json',
-              'User-Agent': 'home-app-updater',
-            },
+            Uri.https(
+              'github.com',
+              '/$updateRepo/releases/latest/download/latest.json',
+            ),
+            headers: const {'User-Agent': 'home-app-updater'},
           )
           .timeout(const Duration(seconds: 20));
       if (res.statusCode == 404) {
@@ -144,9 +146,10 @@ class UpdateService extends Notifier<UpdateState> {
       if (res.statusCode != 200) {
         throw HttpException('GitHub answered ${res.statusCode}');
       }
-      final info = UpdateInfo.fromRelease(
+      final info = UpdateInfo.fromManifest(
         jsonDecode(res.body) as Map<String, dynamic>,
-        asset,
+        platform,
+        updateRepo,
       );
       final current = Version.tryParse(appVersion)!;
       state = info != null && info.version > current
