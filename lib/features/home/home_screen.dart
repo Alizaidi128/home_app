@@ -372,7 +372,7 @@ class _HeroCard extends ConsumerWidget {
                   cumulative: cumulative,
                   daysInMonth: month.daysInMonth,
                   budget: hasBudget ? budget : null,
-                  height: 156,
+                  height: 176,
                 ),
               ],
               const SizedBox(height: 16),

@@ -63,6 +63,12 @@ class GroceriesScreen extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               action(
+                LucideIcons.listChecks,
+                'Shopping list',
+                () => context.push('/groceries/shopping'),
+              ),
+              const SizedBox(width: 10),
+              action(
                 LucideIcons.tag,
                 'Rate list',
                 () => context.push('/groceries/rates'),

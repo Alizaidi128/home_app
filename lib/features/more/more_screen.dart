@@ -11,6 +11,7 @@ import '../../core/widgets.dart';
 import '../../state/db_providers.dart';
 import '../../state/providers.dart';
 import '../home/home_screen.dart' show editBudget;
+import '../backup/backup_card.dart';
 import '../lock/lock_card.dart';
 import '../update/update_card.dart';
 import '../sync/sync_card.dart';
@@ -225,6 +226,8 @@ class MoreScreen extends ConsumerWidget {
         const LockCard().reveal(context, 3),
         const SizedBox(height: 16),
         const UpdateCard().reveal(context, 3),
+        const SizedBox(height: 16),
+        const BackupCard().reveal(context, 3),
         const SizedBox(height: 16),
         AppCard(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),

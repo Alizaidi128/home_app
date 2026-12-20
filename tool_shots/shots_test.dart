@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:home_app/app/router.dart';
 import 'package:home_app/data/db/month.dart';
+import 'package:home_app/data/export/shopping_pdf.dart';
 import 'package:home_app/data/starter_catalogue.dart';
 import 'package:home_app/main.dart';
 import 'package:home_app/state/db_providers.dart';
@@ -90,6 +91,9 @@ String packageDir(String name) {
 }
 
 void main() {
+  chartShots();
+  shoppingShots();
+  backupShots();
   setUpAll(() async {
     final loader = FontLoader('Manrope')
       ..addFont(
@@ -289,4 +293,143 @@ void main() {
       mode: ThemeMode.dark,
     ),
   );
+}
+
+/// A fuller month for judging the home chart: ordinary days plus rent.
+Future<void> _busyMonth(Harness h) => h.run(() async {
+  final food = await h.categoryId('Groceries');
+  final transport = await h.categoryId('Transport');
+  final dining = await h.categoryId('Dining');
+  const amounts = [
+    0,
+    2400,
+    1800,
+    0,
+    5200,
+    900,
+    0,
+    3100,
+    2200,
+    650,
+    0,
+    4100,
+    1500,
+    0,
+    2800,
+    7400,
+    0,
+    950,
+    3300,
+  ];
+  for (var d = 2; d <= 19; d++) {
+    final a = amounts[d - 1];
+    if (a == 0) continue;
+    await h.expenses.add(
+      title: 'Day $d',
+      categoryId: d.isEven ? food : (d % 3 == 0 ? dining : transport),
+      amount: a,
+      date: DateTime(2026, 12, d),
+    );
+  }
+});
+
+void chartShots() {
+  testWidgets(
+    'chart busy month',
+    (t) => shot(
+      t,
+      'chart_busy',
+      const Size(390, 640),
+      '/home',
+      prepare: _busyMonth,
+    ),
+  );
+  testWidgets(
+    'chart busy month dark',
+    (t) => shot(
+      t,
+      'chart_busy_dark',
+      const Size(390, 640),
+      '/home',
+      prepare: _busyMonth,
+      mode: ThemeMode.dark,
+    ),
+  );
+}
+
+void shoppingShots() {
+  testWidgets('phone shopping list', (t) async {
+    await shot(
+      t,
+      'phone_shopping',
+      const Size(390, 760),
+      '/groceries/shopping',
+      after: (t) async {
+        await t.tap(find.byType(Switch));
+      },
+    );
+  });
+  testWidgets('shopping pdf sample', (t) async {
+    final bytes = await t.runAsync(
+      () => buildShoppingPdf(
+        ShoppingDoc(
+          title: 'Groceries',
+          subtitle: 'December 2026',
+          sections: [
+            for (final g in {
+              'Vegetables': [
+                'Onion|5 kg',
+                'Potato|10 kg',
+                'Tomato|4 kg',
+                'Garlic|1 kg',
+                'Ginger|500 g',
+                'Green chilli|500 g',
+                'Lemon|12',
+              ],
+              'Dairy & Eggs': [
+                'Milk|30 L',
+                'Eggs|4 dozen',
+                'Yogurt|8 kg',
+                'Butter|2',
+              ],
+              'Staples': [
+                'Rice|10 kg',
+                'Flour|20 kg',
+                'Sugar|5 kg',
+                'Cooking oil|10 L',
+                'Lentils (daal)|4 kg',
+              ],
+              'Meat': ['Chicken|8 kg', 'Beef|4 kg'],
+              'Cleaning': [
+                'Dishwash liquid|2',
+                'Detergent|3 kg',
+                'Tissue rolls|12',
+              ],
+            }.entries)
+              ShoppingSection(g.key, [
+                for (final e in g.value)
+                  ShoppingEntry(
+                    e.split('|')[0],
+                    e.split('|')[1],
+                    bought: e.startsWith('Rice'),
+                  ),
+              ]),
+          ],
+        ),
+      ),
+    );
+    File('tool_shots/out/shopping_sample.pdf').writeAsBytesSync(bytes!);
+  });
+}
+
+void backupShots() {
+  testWidgets('phone more backups', (t) async {
+    await shot(
+      t,
+      'phone_more_backups',
+      const Size(390, 1500),
+      '/more',
+      mode: ThemeMode.dark,
+    );
+  });
 }

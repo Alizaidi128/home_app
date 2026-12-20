@@ -7,6 +7,7 @@ import '../features/expenses/add_expense_screen.dart';
 import '../features/expenses/expenses_screen.dart';
 import '../features/groceries/groceries_screen.dart';
 import '../features/groceries/rates_screen.dart';
+import '../features/groceries/shopping_list_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/more/more_screen.dart';
 import '../features/savings/savings_screen.dart';
@@ -110,6 +111,10 @@ GoRouter _buildRouter() => GoRouter(
         GoRoute(
           path: '/groceries/rates',
           pageBuilder: (c, s) => _fade(s, const RatesScreen()),
+        ),
+        GoRoute(
+          path: '/groceries/shopping',
+          pageBuilder: (c, s) => _fade(s, const ShoppingListScreen()),
         ),
         GoRoute(
           path: '/more',

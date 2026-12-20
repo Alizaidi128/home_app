@@ -2,4 +2,6 @@
 <!-- Where a downloaded update may be handed to the Android installer from. -->
 <paths>
     <cache-path name="updates" path="updates/" />
+    <!-- PDFs handed to the share sheet (the shopping list). -->
+    <cache-path name="shared" path="shared/" />
 </paths>

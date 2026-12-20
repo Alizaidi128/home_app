@@ -24,6 +24,10 @@ class SyncResult {
 class SyncEngine {
   SyncEngine(this._db, this._server);
 
+  /// An engine with no server, for work that only touches this database
+  /// (restoring a backup).
+  SyncEngine.offline(AppDatabase db) : this(db, const _NoServer());
+
   final AppDatabase _db;
   final SyncServer _server;
 
@@ -73,37 +77,7 @@ class SyncEngine {
     final cursor = await _get(_cursorKey) ?? '';
     final rows = await _server.pullSince(cursor);
     if (rows.isEmpty) return (0, 0);
-    var skipped = 0;
-    var changed = 0;
-    await _db.transaction(() async {
-      await _db.customStatement(
-        "INSERT OR REPLACE INTO app_settings (key, value) VALUES ('$syncApplyingKey', 'on')",
-      );
-      for (final t in syncTables) {
-        for (final r in rows.where((r) => r.tbl == t.name)) {
-          switch (await _applyOne(t, r)) {
-            case _Applied.changed:
-              changed++;
-            case _Applied.skipped:
-              skipped++;
-            case _Applied.same:
-              break;
-          }
-        }
-      }
-      await _db.customStatement(
-        "DELETE FROM app_settings WHERE key = '$syncApplyingKey'",
-      );
-    });
-    if (changed > 0) {
-      // The raw statements above change tables without telling the streams
-      // screens watch, so say so once.
-      _db.markTablesUpdated(
-        _db.allTables.where(
-          (t) => syncTables.any((s) => s.name == t.actualTableName),
-        ),
-      );
-    }
+    final (changed, skipped) = await _applyRows(rows);
     final newest = rows
         .map((r) => r.updated)
         .reduce((a, b) => a.compareTo(b) >= 0 ? a : b);
@@ -215,6 +189,125 @@ SELECT uid FROM expenses e WHERE grocery_line_id IS NOT NULL AND EXISTS (
     }
   }
 
+  /// Applies [rows] (parents first) with the triggers standing aside, in one
+  /// transaction. Returns how many changed and how many were skipped.
+  Future<(int, int)> _applyRows(
+    List<RemoteRow> rows, {
+    bool clearTombstones = false,
+  }) async {
+    var skipped = 0;
+    var changed = 0;
+    await _db.transaction(() async {
+      await _db.customStatement(
+        "INSERT OR REPLACE INTO app_settings (key, value) VALUES ('$syncApplyingKey', 'on')",
+      );
+      for (final t in syncTables) {
+        for (final r in rows.where((r) => r.tbl == t.name)) {
+          switch (await _applyOne(t, r)) {
+            case _Applied.changed:
+              changed++;
+              if (clearTombstones) {
+                await _db.customStatement(
+                  'DELETE FROM sync_tombstones WHERE tbl = ? AND uid = ?',
+                  [t.name, r.uid],
+                );
+              }
+            case _Applied.skipped:
+              skipped++;
+            case _Applied.same:
+              break;
+          }
+        }
+      }
+      await _db.customStatement(
+        "DELETE FROM app_settings WHERE key = '$syncApplyingKey'",
+      );
+    });
+    if (changed > 0) {
+      // The raw statements above change tables without telling the streams
+      // screens watch, so say so once.
+      _db.markTablesUpdated(
+        _db.allTables.where(
+          (t) => syncTables.any((s) => s.name == t.actualTableName),
+        ),
+      );
+    }
+    return (changed, skipped);
+  }
+
+  // ------------------------------------------------------------- restore
+
+  /// Brings back everything in the backup file at [path] without removing
+  /// anything. Each row in the backup is stamped "edited just now", so it
+  /// beats older versions and deletions here and on the server, and the next
+  /// sync sends it on. Rows added after the backup was made are kept.
+  Future<RestoreResult> restoreFrom(String path) async {
+    await _db.customStatement('ATTACH DATABASE ? AS bk', [path]);
+    try {
+      final version = (await _db.customSelect('PRAGMA bk.user_version').get())
+          .first
+          .read<int>('user_version');
+      if (version < 5) {
+        throw const BackupException(
+          'That file is not a Home backup this version can read.',
+        );
+      }
+      if (version > _db.schemaVersion) {
+        throw const BackupException(
+          'That backup was made by a newer version of Home. Update the app first.',
+        );
+      }
+      final check = (await _db.customSelect('PRAGMA bk.quick_check').get())
+          .first
+          .data
+          .values
+          .first;
+      if (check != 'ok') {
+        throw const BackupException('That backup file is damaged.');
+      }
+
+      final now = (await _db.customSelect('SELECT $sqlNowMs AS n').getSingle())
+          .read<int>('n');
+      final uidsByTable = <String, Map<int, String>>{};
+      final out = <RemoteRow>[];
+      for (final t in syncTables) {
+        final have = {
+          for (final c
+              in await _db
+                  .customSelect('PRAGMA bk.table_info(${t.name})')
+                  .get())
+            c.read<String>('name'),
+        };
+        if (have.isEmpty) continue;
+        final rows = await _db.customSelect('SELECT * FROM bk.${t.name}').get();
+        uidsByTable[t.name] = {
+          for (final r in rows)
+            if (r.data['uid'] != null && '${r.data['uid']}'.isNotEmpty)
+              r.read<int>('id'): r.read<String>('uid'),
+        };
+        for (final r in rows) {
+          final uid = '${r.data['uid'] ?? ''}';
+          if (uid.isEmpty) continue;
+          final data = <String, Object?>{};
+          for (final c in t.columns) {
+            if (!have.contains(c)) continue;
+            var v = r.data[c];
+            final parent = t.fks[c];
+            if (parent != null && v != null) {
+              v = uidsByTable[parent]?[v as int];
+            }
+            data[c] = v;
+          }
+          out.add(RemoteRow(tbl: t.name, uid: uid, ts: now, data: data));
+        }
+      }
+      final (changed, skipped) = await _applyRows(out, clearTombstones: true);
+      return RestoreResult(restored: changed, skipped: skipped);
+    } finally {
+      await _db.customStatement('DETACH DATABASE bk');
+    }
+  }
+
   // ---------------------------------------------------------------- push
 
   Future<int> _push() async {
@@ -317,3 +410,34 @@ Variable<Object> _variable(Object? v) => switch (v) {
   bool b => Variable.withBool(b),
   _ => Variable.withString('$v'),
 };
+
+/// What a restore did.
+class RestoreResult {
+  const RestoreResult({required this.restored, required this.skipped});
+
+  /// Rows brought back or put right.
+  final int restored;
+
+  /// Rows left out because something they point at was missing.
+  final int skipped;
+}
+
+/// A backup file that cannot be used, in words for the user.
+class BackupException implements Exception {
+  const BackupException(this.message);
+  final String message;
+  @override
+  String toString() => message;
+}
+
+class _NoServer implements SyncServer {
+  const _NoServer();
+  @override
+  Future<List<RemoteRow>> pullSince(String cursor) async => const [];
+  @override
+  Future<void> push(List<RemoteRow> rows, {bool expectNew = false}) async {}
+  @override
+  Future<int> countRows() async => 0;
+  @override
+  Future<String> refreshToken() async => '';
+}
