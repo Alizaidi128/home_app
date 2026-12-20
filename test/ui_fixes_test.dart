@@ -18,7 +18,6 @@ Future<int> _lineId(Harness h, String item) => h.run(() async {
 });
 
 void main() {
-  ringTests();
   group('Phone navigation bar', () {
     testWidgets('a bottom sheet keeps its last button above the system bar', (
       tester,
@@ -130,47 +129,6 @@ void main() {
       // Choosing the Groceries category lists each line.
       await h.tapText('Groceries', last: true);
       expect(find.text('Potato'), findsOneWidget);
-    });
-  });
-}
-
-void ringTests() {
-  group('Home ring', () {
-    testWidgets('hero shows the ring first and switches to Daily and Total', (
-      tester,
-    ) async {
-      final h = await harness(tester);
-      await h.seed();
-      await h.open('/home', size: phoneTall);
-      expect(find.text('Ring'), findsOneWidget);
-      expect(find.text('45%'), findsOneWidget);
-      expect(find.text('of budget used'), findsOneWidget);
-      // One chip per category that has spending.
-      expect(find.text('Rent'), findsWidgets);
-      expect(find.text('Utilities'), findsWidgets);
-
-      await h.tapText('Daily');
-      expect(find.text('45%'), findsNothing);
-      await h.tapText('Ring');
-      expect(find.text('45%'), findsOneWidget);
-    });
-
-    testWidgets('the month pill opens a menu and shows another month', (
-      tester,
-    ) async {
-      final h = await harness(tester);
-      await h.seed();
-      await h.open('/home', size: phoneTall);
-      expect(find.text('Dec 2026'), findsOneWidget);
-
-      await h.tapText('Dec 2026');
-      expect(find.text('November 2026'), findsOneWidget);
-      await h.tapText('November 2026');
-
-      expect(find.text('Nov 2026'), findsOneWidget);
-      // November had one expense of 999 and no budget.
-      expect(find.text('Rs 999 spent'), findsOneWidget);
-      expect(find.text('45%'), findsNothing);
     });
   });
 }

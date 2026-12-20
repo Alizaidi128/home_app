@@ -16,7 +16,6 @@ import '../../state/db_providers.dart';
 import '../../state/providers.dart';
 import '../../data/repositories/grocery_repository.dart';
 import '../expenses/expense_row.dart';
-import 'glass_ring.dart';
 import 'setup_card.dart';
 import 'spend_chart.dart';
 
@@ -374,8 +373,6 @@ class _HeroCard extends ConsumerWidget {
                   daysInMonth: month.daysInMonth,
                   budget: hasBudget ? budget : null,
                   height: 176,
-                  ring: const GlassRingView(),
-                  ringTrailing: const GlassMonthMenu(),
                 ),
               ],
               const SizedBox(height: 16),
@@ -385,7 +382,7 @@ class _HeroCard extends ConsumerWidget {
                   style: context.text.bodyMedium!.copyWith(color: onAccent),
                 )
               else ...[
-                AppProgress(value: spent / budget, onAccent: true, height: 12),
+                _ProgressOnAccent(value: spent / budget),
                 const SizedBox(height: 12),
                 Row(
                   children: [
@@ -452,6 +449,46 @@ class _DeltaChip extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ProgressOnAccent extends StatelessWidget {
+  const _ProgressOnAccent({required this.value});
+  final double value;
+
+  @override
+  Widget build(BuildContext context) {
+    const white = Color(0xFFFFFFFF);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: value.clamp(0, 1).toDouble()),
+      duration: reduceMotion(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 800),
+      curve: Curves.easeOutCubic,
+      builder: (_, v, _) => ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: Stack(
+          children: [
+            Container(height: 10, color: white.withValues(alpha: 0.22)),
+            FractionallySizedBox(
+              widthFactor: v,
+              child: Container(
+                height: 10,
+                decoration: BoxDecoration(
+                  color: white,
+                  boxShadow: [
+                    BoxShadow(
+                      color: white.withValues(alpha: 0.5),
+                      blurRadius: 8,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

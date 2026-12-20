@@ -144,10 +144,6 @@ Starter project runs on Windows and was checked by Ali ("the UI is great"). Andr
 - **PDF note:** a table taller than a page must sit directly in the `MultiPage` body (not inside a Column) or the `pdf` package throws "more than 20 pages"; short tables (14 rows or fewer) are kept whole.
 - **Tests:** `test/reports_test.dart`; screenshots and sample PDFs via `tool_shots/shots_test.dart --plain-name report` (PDFs land in `tool_shots/out`).
 
-## Glass ring, glossy bars and glass cards (1.1.0)
+## Glass ring and glossy look: tried and reverted (after 1.1.0)
 
-- **Hero chart:** the Home hero now opens on a **Ring** view (switch: Ring | Daily | Total; Daily and Total are the old charts). `lib/features/home/glass_ring.dart`: `GlassRingView` (glossy glass tube, one rounded gradient segment per category with glow, shadow and highlights, a glass disc with "% of budget used" or the month's total when no budget, category chips), `GlassRingPainter` (design space 220x220, segments sweep in), `GlassMonthMenu` (month pill with a menu; the chosen month lives in `ringMonthProvider`, null = running month, and moves only the ring). Segment colours are `RingColors` in `tokens.dart`. Small categories get a minimum arc so the rounded ends do not swallow them (chips show true amounts). `SpendChart` takes optional `ring` and `ringTrailing`.
-- **Progress bars:** `AppProgress` is now a glossy 3D tube (recessed track, light-to-deep fill, highlight strip, glow; at least 10 px thick; `onAccent: true` for the white bar on the hero). This applies to every bar: Home, Groceries, Savings, Setup, Updates. It also fixes the fill being centred instead of left-aligned.
-- "Where it went" on Home stays a list of bars (now glossy); the ring is only in the hero.
-- Tests: `test/ui_fixes_test.dart` (ring tests), screenshots `phone_home` and `phone_home_full`.
-- **Glass cards:** `AppCard` (every card in the app) is now glass: a see-through top-left-lit gradient that picks up a little of the accent tint towards the bottom right, a bright rim, a gloss wash over the top half and a fine light line along the top edge. No blur, so it costs nothing on slow phones. Custom-colour cards keep their colour but get the gloss.
+In 1.1.0 the Home hero got a glass Ring view, `AppProgress` became a glossy 3D tube and `AppCard` became glass. Ali found it too much and asked for the 1.0.2 look back (Daily/Total chart, flat gradient bars, plain cards). It was reverted; the Reports section and the fixes stay. Do not bring the ring or the glossy bars back unless he asks.
