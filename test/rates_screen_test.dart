@@ -288,7 +288,7 @@ void main() {
       await h.tapText('Groceries'); // the back button
       expect(find.text('December list'), findsOneWidget);
 
-      await h.open('/more');
+      await h.open('/more', size: phoneTall); // Reports pushed the tile down
       await h.tapText('Grocery rate list');
       expect(find.text('Rate list'), findsOneWidget);
     });

@@ -283,3 +283,27 @@ Color edgeOf(Color c, {double amount = 0.38}) =>
 
 /// How thick raised buttons, chips and tabs are, in logical pixels.
 const double raisedDepth = 4;
+
+/// Colours of the glass ring on Home ("Where it went"): each category draws a
+/// segment from a light tint to a deep tone, with a glowing dot beside its
+/// name. Indexed by the category's colour index (cycling through four).
+abstract final class RingColors {
+  static const light = [
+    Color(0xFFC9FFF2),
+    Color(0xFFFFE4B8),
+    Color(0xFFD4E1FF),
+    Color(0xFFFFD3F3),
+  ];
+  static const deep = [
+    Color(0xFF1DB89C),
+    Color(0xFFE48A1F),
+    Color(0xFF4A74D6),
+    Color(0xFFB24FA4),
+  ];
+  static const dot = [
+    Color(0xFF7CF2D6),
+    Color(0xFFFFC27A),
+    Color(0xFF9DBDFF),
+    Color(0xFFF3A0E0),
+  ];
+}

@@ -58,7 +58,8 @@ class Pressable extends StatelessWidget {
   );
 }
 
-/// Surface card: a soft top-lit gradient, hairline border and layered shadow.
+/// Glass card: a see-through top-lit gradient, a bright rim, a gloss across the
+/// top and a layered shadow.
 /// A tappable card lifts under the mouse and sinks while pressed.
 class AppCard extends StatefulWidget {
   const AppCard({
@@ -89,40 +90,40 @@ class _AppCardState extends State<AppCard> {
   Widget build(BuildContext context) {
     final p = context.palette;
     final tappable = widget.onTap != null;
+    const white = Color(0xFFFFFFFF);
     final base = widget.color ?? p.surface;
-    // Lit from above: a little lighter at the top (more so in dark mode).
-    final top = Color.lerp(
+    // Glass: lit from the top left, a little see-through towards the bottom
+    // right, so the page's colour glows faintly through.
+    final top = Color.lerp(base, white, p.isDark ? 0.10 : 0.55)!;
+    final bottom = Color.lerp(
       base,
-      const Color(0xFFFFFFFF),
-      p.isDark ? 0.06 : 0.0,
-    )!;
+      p.accentSoft,
+      widget.color != null ? 0 : (p.isDark ? 0.25 : 0.4),
+    )!.withValues(alpha: p.isDark ? 0.88 : 0.92);
+    final radius = BorderRadius.circular(Radii.card);
 
     Widget box(bool down) => AnimatedContainer(
       duration: const Duration(milliseconds: 160),
       curve: Curves.easeOut,
       width: double.infinity,
-      padding: widget.padding,
       transform: Matrix4.translationValues(
         0,
         tappable && _hover && !down ? -3 : 0,
         0,
       ),
       decoration: BoxDecoration(
-        gradient: widget.color != null
-            ? null
-            : LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [top, base],
-              ),
-        color: widget.color,
-        borderRadius: BorderRadius.circular(Radii.card),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [top, bottom],
+        ),
+        borderRadius: radius,
         border: Border.all(
           color: tappable && _hover
               ? p.accent.withValues(alpha: 0.45)
               : p.isDark
-              ? Color.lerp(p.line, const Color(0xFFFFFFFF), 0.04)!
-              : p.line,
+              ? white.withValues(alpha: 0.14)
+              : white.withValues(alpha: 0.85),
         ),
         boxShadow: widget.flat
             ? null
@@ -132,7 +133,60 @@ class _AppCardState extends State<AppCard> {
             ? Depth.lifted(p)
             : Depth.card(p),
       ),
-      child: widget.child,
+      child: Stack(
+        children: [
+          // The gloss: a bright wash across the top half, and a fine light
+          // line along the top edge.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: ClipRRect(
+                borderRadius: radius,
+                child: Stack(
+                  children: [
+                    Align(
+                      alignment: Alignment.topCenter,
+                      child: FractionallySizedBox(
+                        heightFactor: 0.5,
+                        widthFactor: 1,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                white.withValues(alpha: p.isDark ? 0.07 : 0.55),
+                                white.withValues(alpha: 0),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 22,
+                      right: 22,
+                      top: 0,
+                      height: 1,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              white.withValues(alpha: 0),
+                              white.withValues(alpha: p.isDark ? 0.35 : 1),
+                              white.withValues(alpha: 0),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Padding(padding: widget.padding, child: widget.child),
+        ],
+      ),
     );
 
     if (!tappable) return box(false);
@@ -503,44 +557,123 @@ class CountUp extends StatelessWidget {
   }
 }
 
-/// Progress bar that fills on load and glides when the value changes.
+/// A progress bar drawn as a glossy 3D tube: a recessed track, a rounded fill
+/// that is light on top and deeper below, a bright highlight along its upper
+/// half, a soft coloured glow and a thin bottom edge. [onAccent] is for bars
+/// on the teal hero card (a white fill in a dark track).
 class AppProgress extends StatelessWidget {
   const AppProgress({
     super.key,
     required this.value,
     this.color,
     this.height = 8,
+    this.onAccent = false,
   });
   final double value;
   final Color? color;
   final double height;
+  final bool onAccent;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final c = color ?? p.accent;
+    const white = Color(0xFFFFFFFF);
+    const black = Color(0xFF000000);
+    final c = onAccent ? white : (color ?? p.accent);
+    // The tube needs some thickness to read as round.
+    final h = height < 10 ? 10.0 : height;
+    final r = BorderRadius.circular(h);
+    final top = onAccent ? white : Color.lerp(c, white, 0.45)!;
+    final mid = onAccent ? const Color(0xFFE6FBF6) : c;
+    final bottom = onAccent
+        ? const Color(0xFFA8E8DA)
+        : Color.lerp(c, black, 0.22)!;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: value.clamp(0, 1).toDouble()),
       duration: reduceMotion(context)
           ? Duration.zero
           : const Duration(milliseconds: 700),
       curve: Curves.easeOutCubic,
-      builder: (_, v, _) => ClipRRect(
-        borderRadius: BorderRadius.circular(height),
+      builder: (_, v, _) => SizedBox(
+        height: h,
         child: Stack(
+          fit: StackFit.expand,
           children: [
-            Container(height: height, color: p.line.withValues(alpha: 0.7)),
-            FractionallySizedBox(
-              widthFactor: v,
-              child: Container(
-                height: height,
+            // The recessed track: dark at the top edge, lit along the bottom.
+            Positioned.fill(
+              child: DecoratedBox(
                 decoration: BoxDecoration(
+                  borderRadius: r,
                   gradient: LinearGradient(
-                    colors: [Color.lerp(c, const Color(0xFFFFFFFF), 0.22)!, c],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: onAccent
+                        ? [
+                            black.withValues(alpha: 0.42),
+                            black.withValues(alpha: 0.22),
+                          ]
+                        : [
+                            Color.lerp(p.line, black, p.isDark ? 0.35 : 0.18)!,
+                            p.line,
+                          ],
+                  ),
+                  border: Border.all(
+                    color: onAccent
+                        ? white.withValues(alpha: 0.22)
+                        : white.withValues(alpha: p.isDark ? 0.10 : 0.8),
                   ),
                 ),
               ),
             ),
+            if (v > 0)
+              FractionallySizedBox(
+                alignment: Alignment.centerLeft,
+                widthFactor: v,
+                child: Container(
+                  constraints: BoxConstraints(minWidth: h),
+                  height: h,
+                  decoration: BoxDecoration(
+                    borderRadius: r,
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [top, mid, bottom],
+                      stops: const [0, 0.5, 1],
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: c.withValues(alpha: onAccent ? 0.55 : 0.45),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Stack(
+                    children: [
+                      // The gloss: a bright strip across the upper half.
+                      Positioned(
+                        left: h * 0.45,
+                        right: h * 0.45,
+                        top: h * 0.14,
+                        height: h * 0.34,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(h),
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                white.withValues(alpha: onAccent ? 0.9 : 0.7),
+                                white.withValues(alpha: 0.05),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
           ],
         ),
       ),
@@ -737,6 +870,55 @@ class RaisedTile extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// A closing line under a list: a hairline, then a label and an amount, such
+/// as "Subtotal  Rs 4,200". [hint] is a small note under the label.
+class TotalRow extends StatelessWidget {
+  const TotalRow({
+    super.key,
+    required this.label,
+    required this.amount,
+    this.hint,
+    this.padding = const EdgeInsets.fromLTRB(0, 10, 0, 8),
+  });
+  final String label;
+  final String amount;
+  final String? hint;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Divider(height: 1, thickness: 1, color: p.line),
+        Padding(
+          padding: padding,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label, style: context.text.titleSmall),
+                    if (hint != null)
+                      Text(hint!, style: context.text.bodySmall),
+                  ],
+                ),
+              ),
+              Text(
+                amount,
+                style: context.text.titleMedium!.copyWith(color: p.accent),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

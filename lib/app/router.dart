@@ -8,6 +8,11 @@ import '../features/expenses/expenses_screen.dart';
 import '../features/groceries/groceries_screen.dart';
 import '../features/groceries/rates_screen.dart';
 import '../features/groceries/shopping_list_screen.dart';
+import '../features/reports/report_setup_screen.dart';
+import '../features/reports/report_kinds.dart';
+import '../features/reports/report_view_screen.dart';
+import '../features/reports/reports_screen.dart';
+import '../data/reports/report_doc.dart';
 import '../features/home/home_screen.dart';
 import '../features/more/more_screen.dart';
 import '../features/savings/savings_screen.dart';
@@ -123,6 +128,33 @@ GoRouter _buildRouter() => GoRouter(
         GoRoute(
           path: '/more/savings',
           pageBuilder: (c, s) => _fade(s, const SavingsScreen()),
+        ),
+        GoRoute(
+          path: '/more/reports',
+          pageBuilder: (c, s) => _fade(s, const ReportsScreen()),
+          routes: [
+            GoRoute(
+              path: 'view',
+              pageBuilder: (c, s) => _fade(
+                s,
+                ReportViewScreen(
+                  doc: s.extra is ReportDoc ? s.extra as ReportDoc : null,
+                ),
+              ),
+            ),
+            GoRoute(
+              path: ':kind',
+              pageBuilder: (c, s) {
+                final k = ReportKind.byName(s.pathParameters['kind']);
+                return _fade(
+                  s,
+                  k == null
+                      ? const ReportsScreen()
+                      : ReportSetupScreen(kind: k),
+                );
+              },
+            ),
+          ],
         ),
       ],
     ),

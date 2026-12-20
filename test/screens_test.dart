@@ -290,12 +290,15 @@ void main() {
       expect(find.text('December 2026'), findsOneWidget);
       expect(find.text('Monthly rent'), findsOneWidget);
       expect(find.text('Old November lunch'), findsNothing);
-      expect(find.textContaining('across 4 expenses'), findsOneWidget);
+      expect(find.text('Total'), findsOneWidget);
+      expect(find.text('4 expenses'), findsOneWidget);
 
       await h.tapText('Transport'); // the chip
       expect(find.text('Careem ride'), findsOneWidget);
       expect(find.text('Monthly rent'), findsNothing);
-      expect(find.textContaining('across 1 expense'), findsOneWidget);
+      // One record: no total line.
+      expect(find.text('Total'), findsNothing);
+      expect(find.textContaining('Total'), findsNothing);
 
       await h.tapText('All');
       await tester.tap(find.byIcon(LucideIcons.chevronLeft));

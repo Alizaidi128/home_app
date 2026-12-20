@@ -50,8 +50,10 @@ class GroceriesScreen extends ConsumerWidget {
     final usual = ref.watch(_hasUsualListProvider);
     final list = ref.watch(groceryListProvider(month));
 
+    // Four round buttons sit beside the title; slightly smaller so "Groceries"
+    // stays on one line on a narrow phone.
     Widget action(IconData icon, String label, VoidCallback onTap) =>
-        CircleAction(icon: icon, label: label, onTap: onTap);
+        CircleAction(icon: icon, label: label, onTap: onTap, size: 38);
 
     return PageBody(
       maxWidth: 760,
@@ -67,23 +69,24 @@ class GroceriesScreen extends ConsumerWidget {
                 'Shopping list',
                 () => context.push('/groceries/shopping'),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 6),
               action(
                 LucideIcons.tag,
                 'Rate list',
                 () => context.push('/groceries/rates'),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 6),
               action(
                 LucideIcons.copy,
                 "Copy last month's list",
                 () => _copyLast(context, ref, month),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 6),
               CircleAction(
                 icon: LucideIcons.plus,
                 label: 'Add item',
                 solid: true,
+                size: 38,
                 onTap: () => showAddGroceryItemSheet(context, month),
               ),
             ],
@@ -337,6 +340,17 @@ class _Lines extends ConsumerWidget {
                           onEdit: () => showGroceryLineSheet(context, v),
                         ),
                       ),
+                    TotalRow(
+                      label: 'Subtotal',
+                      hint: _boughtHint(entry.value),
+                      amount: pkr(
+                        entry.value.fold<int>(
+                          0,
+                          (a, v) => a + v.effectiveTotal,
+                        ),
+                      ),
+                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+                    ),
                   ],
                 ),
               ),
@@ -454,4 +468,13 @@ class _GroceryRow extends StatelessWidget {
       ],
     );
   }
+}
+
+/// "2 of 3 bought: Rs 1,380" under a group's subtotal, or null when nothing in
+/// the group is bought yet.
+String? _boughtHint(List<GroceryLineView> lines) {
+  final bought = lines.where((l) => l.line.bought).toList();
+  if (bought.isEmpty) return null;
+  final sum = bought.fold<int>(0, (a, l) => a + l.effectiveTotal);
+  return '${bought.length} of ${lines.length} bought: ${pkr(sum)}';
 }

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/motion.dart';
 import '../../app/tokens.dart';
 import '../../core/format.dart';
+import '../../core/icons.dart';
 import '../../core/swipe.dart';
 import '../../core/ui.dart';
 import '../../data/repositories/expense_repository.dart';
@@ -51,6 +52,53 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
         note: x.note,
       ),
     );
+  }
+
+  /// The rows to draw for [list]. With "All" and no search, every ticked
+  /// grocery line folds into one "Groceries" row with their total (the
+  /// Groceries tab keeps the full list; choosing the Groceries category here
+  /// shows each line). Everything else is a swipeable row.
+  List<Widget> _rowsFor(
+    BuildContext context,
+    List<ExpenseWithCategory> list,
+    DateTime now,
+  ) {
+    final fold = _categoryId == null && _search.text.trim().isEmpty;
+    final lines = fold
+        ? [
+            for (final e in list)
+              if (e.expense.groceryLineId != null) e,
+          ]
+        : const <ExpenseWithCategory>[];
+    final out = <Widget>[];
+    var placed = false;
+    for (final e in list) {
+      if (lines.isNotEmpty && e.expense.groceryLineId != null) {
+        // Folded: one row, where the newest ticked line sits.
+        if (placed) continue;
+        placed = true;
+        out.add(
+          _FoldedGroceriesRow(
+            lines: lines,
+            now: now,
+            onTap: () => setState(() => _categoryId = lines.first.category.id),
+          ),
+        );
+        continue;
+      }
+      out.add(
+        SwipeRow(
+          id: 'expense-${e.expense.id}',
+          onDelete: () => _delete(context, e),
+          child: ExpenseRow(
+            item: e,
+            now: now,
+            onTap: () => context.push('/expense/${e.expense.id}'),
+          ),
+        ),
+      );
+    }
+    return out;
   }
 
   /// What the category chip and the search box leave in.
@@ -153,20 +201,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
         ),
         AppCard(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-          child: Column(
-            children: [
-              for (final e in g.value)
-                SwipeRow(
-                  id: 'expense-${e.expense.id}',
-                  onDelete: () => _delete(context, e),
-                  child: ExpenseRow(
-                    item: e,
-                    now: now,
-                    onTap: () => context.push('/expense/${e.expense.id}'),
-                  ),
-                ),
-            ],
-          ),
+          child: Column(children: [..._rowsFor(context, g.value, now)]),
         ),
         const SizedBox(height: 12),
       ],
@@ -301,28 +336,14 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                               ),
                             ]
                           : [
-                              Padding(
-                                padding: const EdgeInsets.only(
-                                  top: 4,
-                                  bottom: 4,
-                                ),
-                                child: Text(
-                                  '${pkr(total)} across ${shown.length} '
-                                  '${shown.length == 1 ? 'expense' : 'expenses'}',
-                                  style: context.text.bodySmall,
-                                ),
-                              ),
-                              for (final e in shown)
-                                SwipeRow(
-                                  id: 'expense-${e.expense.id}',
-                                  onDelete: () => _delete(context, e),
-                                  child: ExpenseRow(
-                                    item: e,
-                                    now: now,
-                                    onTap: () => context.push(
-                                      '/expense/${e.expense.id}',
-                                    ),
-                                  ),
+                              ..._rowsFor(context, shown, now),
+                              if (shown.length > 1)
+                                TotalRow(
+                                  label: _categoryId == null
+                                      ? 'Total'
+                                      : 'Total \u00B7 ${shown.first.category.name}',
+                                  hint: '${shown.length} expenses',
+                                  amount: pkr(total),
                                 ),
                             ],
                     ),
@@ -382,6 +403,61 @@ class _FilterChip extends StatelessWidget {
               color: selected ? p.surface : p.ink,
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One row standing in for every ticked grocery line: "Groceries", how many
+/// items, and what they came to. Tapping it shows the lines one by one.
+class _FoldedGroceriesRow extends StatelessWidget {
+  const _FoldedGroceriesRow({
+    required this.lines,
+    required this.now,
+    required this.onTap,
+  });
+  final List<ExpenseWithCategory> lines;
+  final DateTime now;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final c = lines.first.category;
+    final total = lines.fold<int>(0, (a, e) => a + e.expense.amount);
+    final latest = lines
+        .map((e) => e.expense.date)
+        .reduce((a, b) => a.isAfter(b) ? a : b);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          children: [
+            CategoryBadge(
+              icon: iconFor(c.icon),
+              color: p.categories[c.colorIndex % p.categories.length],
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Groceries', style: context.text.titleSmall),
+                  Text(
+                    '${lines.length} ${lines.length == 1 ? 'item' : 'items'}'
+                    '  ·  ${dayLabel(latest, now)}',
+                    style: context.text.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            Text('-${pkr(total)}', style: context.text.titleSmall),
+            const SizedBox(width: 4),
+            Icon(LucideIcons.chevronRight, size: 16, color: p.muted),
+          ],
         ),
       ),
     );

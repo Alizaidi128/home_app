@@ -10,6 +10,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:home_app/app/router.dart';
 import 'package:home_app/data/db/month.dart';
 import 'package:home_app/data/export/shopping_pdf.dart';
+import 'package:home_app/data/reports/report_builders.dart' show StatementSort;
+import 'package:home_app/data/reports/report_pdf.dart';
+import 'package:home_app/state/report_service.dart';
 import 'package:home_app/data/starter_catalogue.dart';
 import 'package:home_app/main.dart';
 import 'package:home_app/state/db_providers.dart';
@@ -94,6 +97,7 @@ void main() {
   chartShots();
   shoppingShots();
   backupShots();
+  reportShots();
   setUpAll(() async {
     final loader = FontLoader('Manrope')
       ..addFont(
@@ -180,6 +184,7 @@ void main() {
     );
   }
   testWidgets('phone home', (t) => shot(t, 'phone_home', tall, '/home'));
+  testWidgets('phone home full', (t) => shot(t, 'phone_home_full', const Size(390, 1900), '/home'));
   testWidgets(
     'phone home dark',
     (t) => shot(t, 'phone_home_dark', tall, '/home', mode: ThemeMode.dark),
@@ -431,5 +436,131 @@ void backupShots() {
       '/more',
       mode: ThemeMode.dark,
     );
+  });
+}
+
+/// A few months of history so the reports have something to compare.
+Future<void> _reportData(Harness h) => h.run(() async {
+  await h.budgets.setFor(const Month(2026, 9), 150000);
+  final rent = await h.categoryId('Rent');
+  final food = await h.categoryId('Groceries');
+  final util = await h.categoryId('Utilities');
+  final dine = await h.categoryId('Dining');
+  for (final (m, r, f, u, d) in [
+    (9, 60000, 21000, 9800, 4200),
+    (10, 60000, 26500, 12500, 7600),
+    (11, 65000, 24000, 8100, 3900),
+  ]) {
+    for (final (title, cat, amt, day) in [
+      ('Rent', rent, r, 1),
+      ('Imtiaz Super Market', food, f, 8),
+      ('Electricity bill', util, u, 14),
+      ('Dinner out', dine, d, 20),
+    ]) {
+      await h.expenses.add(
+        title: title,
+        categoryId: cat,
+        amount: amt,
+        date: DateTime(2026, m, day),
+      );
+    }
+  }
+  final items = await h.grocery.watchRateList().first;
+  final onion = items.firstWhere((r) => r.item.name == 'Onion').item;
+  final potato = items.firstWhere((r) => r.item.name == 'Potato').item;
+  await h.grocery.setRate(onion.id, price: 150, on: DateTime(2026, 9, 5));
+  await h.grocery.setRate(onion.id, price: 165, on: DateTime(2026, 10, 12));
+  await h.grocery.setRate(onion.id, price: 180, on: DateTime(2026, 12, 1));
+  await h.grocery.setRate(potato.id, price: 130, on: DateTime(2026, 8, 20));
+  await h.grocery.setRate(potato.id, price: 150, on: DateTime(2026, 10, 1));
+  await h.grocery.setRate(potato.id, price: 140, on: DateTime(2026, 11, 20));
+});
+
+Future<void> _letItFinish(WidgetTester t) async {
+  for (var i = 0; i < 8; i++) {
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 150)),
+    );
+    await t.pump(const Duration(milliseconds: 100));
+  }
+}
+
+void reportShots() {
+  for (final kind in [
+    'monthly',
+    'statement',
+    'groceries',
+    'budget',
+    'prices',
+  ]) {
+    testWidgets('report $kind', (t) async {
+      await shot(
+        t,
+        'report_$kind',
+        const Size(390, 2600),
+        '/more/reports/$kind',
+        prepare: _reportData,
+        after: (t) async {
+          await _letItFinish(t);
+          await t.tap(find.text('Generate report'));
+          await _letItFinish(t);
+        },
+      );
+    });
+  }
+  testWidgets('report setup and list', (t) async {
+    await shot(t, 'report_list', const Size(390, 760), '/more/reports');
+  });
+  testWidgets('report setup statement', (t) async {
+    await shot(
+      t,
+      'report_setup',
+      const Size(390, 1100),
+      '/more/reports/statement',
+      prepare: _reportData,
+    );
+  });
+  testWidgets('report pdf samples', (t) async {
+    final h = await harness(t);
+    await h.seed();
+    await _reportData(h);
+    final c = ProviderContainer(
+      overrides: [
+        databaseProvider.overrideWithValue(h.db),
+        nowProvider.overrideWithValue(testNow),
+      ],
+    );
+    addTearDown(c.dispose);
+    final svc = c.read(reportServiceProvider);
+    final font = ByteData.sublistView(
+      File('assets/fonts/Manrope.ttf').readAsBytesSync(),
+    );
+    final docs = await t.runAsync(() async {
+      final items = await h.grocery.watchRateList().first;
+      return [
+        await svc.monthlySummary(const Month(2026, 12), compare: true),
+        await svc.expenseStatement(
+          from: DateTime(2026, 9, 1),
+          to: DateTime(2026, 12, 19),
+          categoryIds: null,
+          includeNotes: true,
+          sort: StatementSort.newestFirst,
+          groceryItems: false,
+        ),
+        await svc.groceries(const Month(2026, 12), compare: true),
+        await svc.budgetSavings(const Month(2026, 9), const Month(2026, 12)),
+        await svc.priceHistory(
+          itemIds: {for (final r in items) r.item.id},
+          from: DateTime(2026, 7, 1),
+          to: DateTime(2026, 12, 19),
+        ),
+      ];
+    });
+    for (final d in docs!) {
+      final bytes = await t.runAsync(
+        () => buildReportPdf(d, fallbackFont: font),
+      );
+      File('tool_shots/out/${d.fileName}').writeAsBytesSync(bytes!);
+    }
   });
 }

@@ -199,6 +199,29 @@ class MoreScreen extends ConsumerWidget {
         ).reveal(context, 3),
         const SizedBox(height: 16),
         AppCard(
+          onTap: () => context.push('/more/reports'),
+          child: Row(
+            children: [
+              CategoryBadge(icon: LucideIcons.fileChartColumn, color: p.accent),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Reports', style: context.text.titleSmall),
+                    Text(
+                      'Monthly, statement, groceries, savings and price reports as PDF',
+                      style: context.text.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              Icon(LucideIcons.chevronRight, size: 18, color: p.muted),
+            ],
+          ),
+        ).reveal(context, 3),
+        const SizedBox(height: 16),
+        AppCard(
           onTap: () => context.push('/groceries/rates'),
           child: Row(
             children: [

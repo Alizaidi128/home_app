@@ -21,6 +21,8 @@ class SpendChart extends StatefulWidget {
     required this.daysInMonth,
     required this.budget,
     this.height = 176,
+    this.ring,
+    this.ringTrailing,
   });
 
   /// Spent so far at the end of each day; index 0 is day 1.
@@ -31,12 +33,19 @@ class SpendChart extends StatefulWidget {
   final int? budget;
   final double height;
 
+  /// A third view, shown first: the glass ring by category. When given, the
+  /// switch reads Ring | Daily | Total and [ringTrailing] (a month menu)
+  /// sits at the right of the switch while the ring is showing.
+  final Widget? ring;
+  final Widget? ringTrailing;
+
   @override
   State<SpendChart> createState() => _SpendChartState();
 }
 
 class _SpendChartState extends State<SpendChart> {
   bool _bars = true;
+  late bool _ring = widget.ring != null;
 
   /// The day (0-based) being read; null means today, the last one.
   int? _picked;
@@ -74,101 +83,125 @@ class _SpendChartState extends State<SpendChart> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: _ModeSwitch(
-              bars: _bars,
-              deep: deep,
-              onChanged: (v) => setState(() => _bars = v),
-            ),
-          ),
-          const SizedBox(height: 8),
-          DecoratedBox(
-            // The well: darker than the card, lit from below, so the chart
-            // looks set into it.
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  const Color(0xFF000000).withValues(alpha: 0.26),
-                  const Color(0xFF000000).withValues(alpha: 0.10),
-                ],
+          Row(
+            children: [
+              _ModeSwitch(
+                labels: [if (widget.ring != null) 'Ring', 'Daily', 'Total'],
+                index: _ring
+                    ? 0
+                    : (widget.ring != null ? 1 : 0) + (_bars ? 0 : 1),
+                deep: deep,
+                onChanged: (i) => setState(() {
+                  final off = widget.ring != null ? 1 : 0;
+                  _ring = off == 1 && i == 0;
+                  if (!_ring) _bars = i - off == 0;
+                }),
               ),
-              border: Border.all(color: white.withValues(alpha: 0.12)),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(19),
-              child: RepaintBoundary(
-                child: TweenAnimationBuilder<double>(
-                  key: ValueKey(_bars),
-                  tween: Tween(begin: 0, end: 1),
-                  duration: reduceMotion(context)
-                      ? Duration.zero
-                      : const Duration(milliseconds: 1000),
-                  curve: Curves.easeOutCubic,
-                  builder: (_, t, _) => LayoutBuilder(
-                    builder: (_, box) => MouseRegion(
-                      onHover: _bars
-                          ? (e) => _pick(e.localPosition.dx, box.maxWidth)
-                          : null,
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTapDown: _bars
-                            ? (d) => _pick(d.localPosition.dx, box.maxWidth)
+              const SizedBox(width: 8),
+              if (_ring)
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: widget.ringTrailing,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (_ring)
+            widget.ring!
+          else
+            DecoratedBox(
+              // The well: darker than the card, lit from below, so the chart
+              // looks set into it.
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    const Color(0xFF000000).withValues(alpha: 0.26),
+                    const Color(0xFF000000).withValues(alpha: 0.10),
+                  ],
+                ),
+                border: Border.all(color: white.withValues(alpha: 0.12)),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(19),
+                child: RepaintBoundary(
+                  child: TweenAnimationBuilder<double>(
+                    key: ValueKey(_bars),
+                    tween: Tween(begin: 0, end: 1),
+                    duration: reduceMotion(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 1000),
+                    curve: Curves.easeOutCubic,
+                    builder: (_, t, _) => LayoutBuilder(
+                      builder: (_, box) => MouseRegion(
+                        onHover: _bars
+                            ? (e) => _pick(e.localPosition.dx, box.maxWidth)
                             : null,
-                        onHorizontalDragStart: _bars
-                            ? (d) => _pick(d.localPosition.dx, box.maxWidth)
-                            : null,
-                        onHorizontalDragUpdate: _bars
-                            ? (d) => _pick(d.localPosition.dx, box.maxWidth)
-                            : null,
-                        child: SizedBox(
-                          height: widget.height,
-                          width: double.infinity,
-                          child: CustomPaint(
-                            painter: _bars
-                                ? _BarsPainter(
-                                    daily: _daily,
-                                    daysInMonth: widget.daysInMonth,
-                                    budget: widget.budget,
-                                    progress: t,
-                                    selected: picked,
-                                    total: c[picked],
-                                    labelStyle: labelStyle,
-                                    boldLabel: labelStyle.copyWith(
-                                      color: white,
-                                      fontWeight: FontWeight.w800,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTapDown: _bars
+                              ? (d) => _pick(d.localPosition.dx, box.maxWidth)
+                              : null,
+                          onHorizontalDragStart: _bars
+                              ? (d) => _pick(d.localPosition.dx, box.maxWidth)
+                              : null,
+                          onHorizontalDragUpdate: _bars
+                              ? (d) => _pick(d.localPosition.dx, box.maxWidth)
+                              : null,
+                          child: SizedBox(
+                            height: widget.height,
+                            width: double.infinity,
+                            child: CustomPaint(
+                              painter: _bars
+                                  ? _BarsPainter(
+                                      daily: _daily,
+                                      daysInMonth: widget.daysInMonth,
+                                      budget: widget.budget,
+                                      progress: t,
+                                      selected: picked,
+                                      total: c[picked],
+                                      labelStyle: labelStyle,
+                                      boldLabel: labelStyle.copyWith(
+                                        color: white,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                      amountStyle: context.text.labelMedium!
+                                          .copyWith(
+                                            color: deep,
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 12,
+                                          ),
+                                      subStyle: context.text.labelSmall!
+                                          .copyWith(
+                                            color: deep.withValues(alpha: 0.7),
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: 10,
+                                          ),
+                                      deep: deep,
+                                    )
+                                  : _ChartPainter(
+                                      cumulative: c,
+                                      daysInMonth: widget.daysInMonth,
+                                      budget: widget.budget,
+                                      progress: t,
+                                      labelStyle: labelStyle,
+                                      amountStyle: context.text.labelMedium!
+                                          .copyWith(
+                                            color: deep,
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 12,
+                                          ),
+                                      amountLabel: pkr(c.last),
+                                      deep: deep,
                                     ),
-                                    amountStyle: context.text.labelMedium!
-                                        .copyWith(
-                                          color: deep,
-                                          fontWeight: FontWeight.w800,
-                                          fontSize: 12,
-                                        ),
-                                    subStyle: context.text.labelSmall!.copyWith(
-                                      color: deep.withValues(alpha: 0.7),
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 10,
-                                    ),
-                                    deep: deep,
-                                  )
-                                : _ChartPainter(
-                                    cumulative: c,
-                                    daysInMonth: widget.daysInMonth,
-                                    budget: widget.budget,
-                                    progress: t,
-                                    labelStyle: labelStyle,
-                                    amountStyle: context.text.labelMedium!
-                                        .copyWith(
-                                          color: deep,
-                                          fontWeight: FontWeight.w800,
-                                          fontSize: 12,
-                                        ),
-                                    amountLabel: pkr(c.last),
-                                    deep: deep,
-                                  ),
+                            ),
                           ),
                         ),
                       ),
@@ -177,30 +210,31 @@ class _SpendChartState extends State<SpendChart> {
                 ),
               ),
             ),
-          ),
         ],
       ),
     );
   }
 }
 
-/// The small raised "Daily | Total" switch above the chart.
+/// The small raised switch above the chart (Ring | Daily | Total).
 class _ModeSwitch extends StatelessWidget {
   const _ModeSwitch({
-    required this.bars,
+    required this.labels,
+    required this.index,
     required this.deep,
     required this.onChanged,
   });
 
-  final bool bars;
+  final List<String> labels;
+  final int index;
   final Color deep;
-  final ValueChanged<bool> onChanged;
+  final ValueChanged<int> onChanged;
 
   @override
   Widget build(BuildContext context) {
     const white = Color(0xFFFFFFFF);
-    Widget seg(String label, bool value) {
-      final on = bars == value;
+    Widget seg(String label, int value) {
+      final on = index == value;
       return Semantics(
         button: true,
         selected: on,
@@ -248,7 +282,7 @@ class _ModeSwitch extends StatelessWidget {
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
-        children: [seg('Daily', true), seg('Total', false)],
+        children: [for (var i = 0; i < labels.length; i++) seg(labels[i], i)],
       ),
     );
   }

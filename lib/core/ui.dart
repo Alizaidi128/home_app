@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/services.dart';
@@ -417,7 +418,14 @@ Future<T?> showFormSheet<T>(
     builder: (ctx) => _SheetSurface(
       blur: blur,
       child: Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+        // Above the keyboard, or above the phone's own navigation bar when
+        // there is no keyboard (the buttons at the foot were hidden behind it).
+        padding: EdgeInsets.only(
+          bottom: math.max(
+            MediaQuery.viewInsetsOf(ctx).bottom,
+            MediaQuery.viewPaddingOf(ctx).bottom,
+          ),
+        ),
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           child: builder(ctx),
