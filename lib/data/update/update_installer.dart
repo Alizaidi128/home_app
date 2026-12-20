@@ -63,6 +63,7 @@ param([string]$Zip, [string]$Dir, [int]$ProcId, [string]$Exe)
 $ErrorActionPreference = 'Stop'
 $log = Join-Path $Dir 'update.log'
 $tmp = Join-Path $env:TEMP 'home_app_update'
+"$(Get-Date -Format s) update started" | Out-File -FilePath $log -Append
 try {
   Wait-Process -Id $ProcId -Timeout 60 -ErrorAction SilentlyContinue
   Start-Sleep -Milliseconds 500
@@ -71,6 +72,7 @@ try {
   Copy-Item -Path (Join-Path $tmp '*') -Destination $Dir -Recurse -Force
   Remove-Item $tmp -Recurse -Force
   Remove-Item $Zip -Force
+  "$(Get-Date -Format s) update done" | Out-File -FilePath $log -Append
 } catch {
   "$(Get-Date -Format s) update failed: $_" | Out-File -FilePath $log -Append
 } finally {
@@ -84,6 +86,9 @@ try {
     final dir = File(exe).parent.path;
     final scriptFile = File('${zip.parent.path}\\home_update.ps1')
       ..writeAsStringSync(script);
+    // Not `detached`: a detached PowerShell (no console, closed standard
+    // streams) exits at once without running the script. A normal child
+    // keeps running after this app quits.
     await Process.start('powershell.exe', [
       '-NoProfile',
       '-ExecutionPolicy',
@@ -100,7 +105,7 @@ try {
       '$pid',
       '-Exe',
       exe,
-    ], mode: ProcessStartMode.detached);
+    ]);
     return InstallOutcome.started;
   }
 }
