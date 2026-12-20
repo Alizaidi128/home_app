@@ -11,6 +11,9 @@ import '../../core/widgets.dart';
 import '../../state/db_providers.dart';
 import '../../state/providers.dart';
 import '../home/home_screen.dart' show editBudget;
+import '../lock/lock_card.dart';
+import '../update/update_card.dart';
+import '../sync/sync_card.dart';
 
 class MoreScreen extends ConsumerWidget {
   const MoreScreen({super.key});
@@ -217,21 +220,21 @@ class MoreScreen extends ConsumerWidget {
           ),
         ).reveal(context, 3),
         const SizedBox(height: 16),
+        const SyncCard().reveal(context, 3),
+        const SizedBox(height: 16),
+        const LockCard().reveal(context, 3),
+        const SizedBox(height: 16),
+        const UpdateCard().reveal(context, 3),
+        const SizedBox(height: 16),
         AppCard(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
           child: Column(
             children: [
               later(
-                LucideIcons.refreshCw,
-                'Sync',
-                'Between devices over Tailscale',
-              ),
-              later(
                 LucideIcons.hardDriveDownload,
                 'Backup',
                 'Nightly encrypted copy',
               ),
-              later(LucideIcons.lock, 'App lock', 'Fingerprint or PIN'),
             ],
           ),
         ).reveal(context, 3),

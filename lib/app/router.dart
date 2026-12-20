@@ -10,6 +10,7 @@ import '../features/groceries/rates_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/more/more_screen.dart';
 import '../features/savings/savings_screen.dart';
+import 'motion.dart';
 import 'shell.dart';
 import 'tokens.dart';
 
@@ -17,18 +18,37 @@ CustomTransitionPage<void> _fade(GoRouterState s, Widget child) {
   return CustomTransitionPage<void>(
     key: s.pageKey,
     child: child,
-    transitionDuration: Motion.base,
-    reverseTransitionDuration: Motion.fast,
+    transitionDuration: const Duration(milliseconds: 380),
+    reverseTransitionDuration: const Duration(milliseconds: 260),
     transitionsBuilder: (context, anim, secondary, child) {
-      final curved = CurvedAnimation(parent: anim, curve: Curves.easeOut);
+      if (reduceMotion(context)) return child;
+      // The page arriving rises and settles from a touch smaller; the page
+      // leaving drifts back and fades, so the change has depth.
+      final inC = CurvedAnimation(parent: anim, curve: Curves.easeOutCubic);
+      final outC = CurvedAnimation(
+        parent: secondary,
+        curve: Curves.easeInCubic,
+      );
       return FadeTransition(
-        opacity: curved,
-        child: SlideTransition(
-          position: Tween(
-            begin: const Offset(0, 0.012),
-            end: Offset.zero,
-          ).animate(CurvedAnimation(parent: anim, curve: Motion.curve)),
-          child: child,
+        opacity: Tween(begin: 1.0, end: 0.0).animate(outC),
+        child: ScaleTransition(
+          scale: Tween(begin: 1.0, end: 1.025).animate(outC),
+          child: FadeTransition(
+            opacity: CurvedAnimation(
+              parent: anim,
+              curve: const Interval(0, 0.7),
+            ),
+            child: SlideTransition(
+              position: Tween(
+                begin: const Offset(0, 0.03),
+                end: Offset.zero,
+              ).animate(inC),
+              child: ScaleTransition(
+                scale: Tween(begin: 0.965, end: 1.0).animate(inC),
+                child: child,
+              ),
+            ),
+          ),
         ),
       );
     },

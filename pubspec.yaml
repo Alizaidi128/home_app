@@ -41,6 +41,10 @@ dependencies:
   drift: 2.36.0
   drift_flutter: 0.3.1
   path_provider: 2.1.7
+  http: 1.7.0
+  local_auth: 3.0.4
+  window_manager: 0.5.1
+  tray_manager: 0.5.2
 
 dev_dependencies:
   flutter_test:
@@ -70,6 +74,9 @@ flutter:
     - family: Manrope
       fonts:
         - asset: assets/fonts/Manrope.ttf
+
+  assets:
+    - assets/tray/tray_icon.ico
 
   # To add assets to your application, add an assets section, like this:
   # assets:

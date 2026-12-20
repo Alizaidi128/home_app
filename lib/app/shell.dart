@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/haptics.dart';
 import '../core/widgets.dart';
+import '../state/lock_service.dart';
 import '../state/providers.dart';
 import 'tokens.dart';
 
@@ -110,12 +111,13 @@ class AmbientBackdrop extends StatelessWidget {
 
 // ---------------------------------------------------------------- sidebar
 
-class _Sidebar extends StatelessWidget {
+class _Sidebar extends ConsumerWidget {
   const _Sidebar({required this.location});
   final String location;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lockOn = ref.watch(lockProvider.select((s) => s.enabled));
     final p = context.palette;
     return Container(
       width: 248,
@@ -176,16 +178,22 @@ class _Sidebar extends StatelessWidget {
               onTap: () => context.go(d.path),
             ),
           const Spacer(),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(Radii.input + 2),
-              boxShadow: Depth.glow(p.accent, strength: 0.7),
+          _SideItem(
+            dest: Dest(
+              '/more',
+              lockOn ? 'Lock app' : 'Set up app lock',
+              LucideIcons.lockKeyhole,
             ),
-            child: FilledButton.icon(
-              onPressed: () => context.push('/add'),
-              icon: const Icon(LucideIcons.plus, size: 18),
-              label: const Text('Add expense'),
-            ),
+            selected: false,
+            onTap: () => lockOn
+                ? ref.read(lockProvider.notifier).lockNow()
+                : context.go('/more'),
+          ),
+          const SizedBox(height: 10),
+          FilledButton.icon(
+            onPressed: () => context.push('/add'),
+            icon: const Icon(LucideIcons.plus, size: 18),
+            label: const Text('Add expense'),
           ),
         ],
       ),

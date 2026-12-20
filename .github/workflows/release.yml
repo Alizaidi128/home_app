@@ -1,0 +1,87 @@
+# Publishes a release when a version tag is pushed (git tag v1.2.0 && git push
+# origin v1.2.0). The apps' "Check for updates" reads the latest release and
+# downloads the two files named below, so keep their names.
+name: Release
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag must match pubspec.yaml
+        run: |
+          want="v$(grep '^version:' pubspec.yaml | sed -E 's/version:\s*([0-9.]+).*/\1/')"
+          if [ "$want" != "${GITHUB_REF_NAME}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match pubspec version $want"; exit 1
+          fi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          channel: stable
+          cache: true
+      - name: Signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "Secret KEYSTORE_BASE64 is missing; run tool/setup_signing.ps1 once."; exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > android/release.jks
+          {
+            echo "storeFile=release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=home"
+            echo "keyPassword=$KEYSTORE_PASSWORD"
+          } > android/key.properties
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build apk --release
+      - run: cp build/app/outputs/flutter-apk/app-release.apk home-app-android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: home-app-android.apk
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build windows --release
+      - name: Zip the app
+        shell: pwsh
+        run: Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath home-app-windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: home-app-windows.zip
+
+  publish:
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" home-app-android.apk home-app-windows.zip \
+            --repo "${GITHUB_REPOSITORY}" --title "Home ${GITHUB_REF_NAME}" --generate-notes

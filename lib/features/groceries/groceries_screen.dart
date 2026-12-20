@@ -202,6 +202,28 @@ class _Lines extends ConsumerWidget {
     );
   }
 
+  /// Check all and Uncheck all change a whole month at once, so say which
+  /// month and how many items before doing it.
+  Future<void> _confirmAll(
+    BuildContext context,
+    WidgetRef ref, {
+    required bool tick,
+    required int count,
+  }) async {
+    final name = monthName(month, withYear: true);
+    final items = count == 1 ? '1 item' : '$count items';
+    final ok = await confirmDialog(
+      context,
+      title: tick ? 'Tick $items in $name?' : 'Untick $items in $name?',
+      message: tick
+          ? 'They count as bought and are added to Spending as groceries.'
+          : 'Their Spending entries from groceries are removed.',
+      confirmLabel: tick ? 'Check all' : 'Uncheck all',
+    );
+    if (!ok) return;
+    await ref.read(groceryRepositoryProvider).setAllBought(listId, tick);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return AsyncView(
@@ -251,9 +273,14 @@ class _Lines extends ConsumerWidget {
                   Align(
                     alignment: Alignment.centerRight,
                     child: TextButton.icon(
-                      onPressed: () => ref
-                          .read(groceryRepositoryProvider)
-                          .setAllBought(listId, t.boughtCount < t.lineCount),
+                      onPressed: () => _confirmAll(
+                        context,
+                        ref,
+                        tick: t.boughtCount < t.lineCount,
+                        count: t.boughtCount < t.lineCount
+                            ? t.lineCount - t.boughtCount
+                            : t.boughtCount,
+                      ),
                       icon: Icon(
                         t.boughtCount < t.lineCount
                             ? LucideIcons.checkCheck

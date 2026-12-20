@@ -65,19 +65,64 @@ ThemeData buildTheme(Brightness brightness) {
     filledButtonTheme: FilledButtonThemeData(
       style:
           FilledButton.styleFrom(
-            backgroundColor: p.accent,
+            // The look is painted by [backgroundBuilder]: a thick, top-lit key.
+            backgroundColor: Colors.transparent,
+            disabledBackgroundColor: Colors.transparent,
+            shadowColor: Colors.transparent,
+            elevation: 0,
             foregroundColor: isLight ? Colors.white : p.ground,
+            disabledForegroundColor: p.muted,
             minimumSize: const Size.fromHeight(54),
-            shadowColor: p.accent.withValues(alpha: 0.45),
             textStyle: textTheme.labelLarge!.copyWith(fontSize: 16),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(Radii.input + 2),
             ),
           ).copyWith(
-            // A raised button; a disabled one lies flat.
-            elevation: WidgetStateProperty.resolveWith(
-              (s) => s.contains(WidgetState.disabled) ? 0 : 3,
-            ),
+            backgroundBuilder: (context, states, child) {
+              final off = states.contains(WidgetState.disabled);
+              final down = states.contains(WidgetState.pressed);
+              final base = off ? p.line : p.accent;
+              final radius = BorderRadius.circular(Radii.input + 2);
+              return Padding(
+                padding: const EdgeInsets.only(bottom: raisedDepth),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 70),
+                  transform: Matrix4.translationValues(
+                    0,
+                    down ? raisedDepth - 1 : 0,
+                    0,
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: radius,
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Color.lerp(base, Colors.white, off ? 0.2 : 0.22)!,
+                        base,
+                      ],
+                    ),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: off ? 0.1 : 0.3),
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: edgeOf(base, amount: off ? 0.15 : 0.42),
+                        offset: Offset(0, down ? 1 : raisedDepth),
+                      ),
+                      if (!off)
+                        BoxShadow(
+                          color: p.accent.withValues(alpha: down ? 0.18 : 0.38),
+                          blurRadius: 20,
+                          spreadRadius: -4,
+                          offset: const Offset(0, raisedDepth + 8),
+                        ),
+                    ],
+                  ),
+                  child: child,
+                ),
+              );
+            },
           ),
     ),
     inputDecorationTheme: InputDecorationTheme(

@@ -8,7 +8,7 @@ import 'package:drift/drift.dart';
 enum BillRepeat { none, monthly }
 
 /// Spending categories (Rent, Groceries, ...). Editable by the user.
-class Categories extends Table {
+class Categories extends Table with SyncColumns {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get name => text().withLength(min: 1, max: 60).unique()();
 
@@ -19,7 +19,7 @@ class Categories extends Table {
   BoolColumn get archived => boolean().withDefault(const Constant(false))();
 }
 
-class Expenses extends Table {
+class Expenses extends Table with SyncColumns {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get title => text().withLength(min: 1, max: 120)();
   IntColumn get categoryId => integer().references(Categories, #id)();
@@ -49,7 +49,7 @@ class Expenses extends Table {
 
 /// A bill to pay. A monthly bill moves its [dueDate] forward when paid;
 /// the payment itself is recorded as an [Expenses] row with [billId] set.
-class Bills extends Table {
+class Bills extends Table with SyncColumns {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get name => text().withLength(min: 1, max: 80)();
   IntColumn get amount => integer()();
@@ -75,14 +75,14 @@ class Bills extends Table {
 }
 
 /// Grocery groups: Vegetables, Fruits, Meat, ...
-class GroceryCategories extends Table {
+class GroceryCategories extends Table with SyncColumns {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get name => text().withLength(min: 1, max: 60).unique()();
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
 }
 
 /// The item catalogue: Onion, Potato, ... Typing a new item adds a row.
-class GroceryItems extends Table {
+class GroceryItems extends Table with SyncColumns {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get name => text().withLength(min: 1, max: 80).unique()();
   IntColumn get categoryId => integer().references(GroceryCategories, #id)();
@@ -104,7 +104,7 @@ class GroceryItems extends Table {
 
 /// Every price an item has had, newest last, so the rate list can show how
 /// prices move. The current price is [GroceryItems.rate].
-class GroceryPrices extends Table {
+class GroceryPrices extends Table with SyncColumns {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get itemId =>
       integer().references(GroceryItems, #id, onDelete: KeyAction.cascade)();
@@ -117,7 +117,7 @@ class GroceryPrices extends Table {
 }
 
 /// One grocery list per month.
-class GroceryLists extends Table {
+class GroceryLists extends Table with SyncColumns {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get year => integer()();
   IntColumn get month => integer()();
@@ -132,7 +132,7 @@ class GroceryLists extends Table {
   List<String> get customConstraints => ['CHECK (month BETWEEN 1 AND 12)'];
 }
 
-class GroceryLines extends Table {
+class GroceryLines extends Table with SyncColumns {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get listId =>
       integer().references(GroceryLists, #id, onDelete: KeyAction.cascade)();
@@ -149,7 +149,7 @@ class GroceryLines extends Table {
 }
 
 /// Monthly budget. A month without a row inherits the latest earlier one.
-class Budgets extends Table {
+class Budgets extends Table with SyncColumns {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get year => integer()();
   IntColumn get month => integer()();
@@ -174,4 +174,26 @@ class AppSettings extends Table {
 
   @override
   Set<Column> get primaryKey => {key};
+}
+
+/// Columns every synced table carries (schema 5). Both are filled by database
+/// triggers (see `lib/data/sync/sync_tables.dart`), never by repositories.
+mixin SyncColumns on Table {
+  /// Identity of the row across devices: a fixed value derived from the name
+  /// or month for rows that have a natural key, random for the rest.
+  TextColumn get uid => text().withDefault(const Constant(''))();
+
+  /// Last edit, in milliseconds since 1970. The later edit wins a conflict.
+  IntColumn get updatedAt => integer().withDefault(const Constant(0))();
+}
+
+/// Rows deleted on this device that the server has not been told about yet.
+/// Kept (not purged) so a late device cannot bring a deleted row back.
+class SyncTombstones extends Table {
+  TextColumn get tbl => text()();
+  TextColumn get uid => text()();
+  IntColumn get deletedAt => integer()();
+
+  @override
+  Set<Column> get primaryKey => {tbl, uid};
 }

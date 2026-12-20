@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../repositories/grocery_repository.dart';
 import '../starter_catalogue.dart';
+import '../sync/sync_tables.dart';
 import 'schema_versions.dart';
 import 'tables.dart';
 
@@ -23,6 +24,7 @@ part 'database.g.dart';
     GroceryLines,
     Budgets,
     AppSettings,
+    SyncTombstones,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -76,12 +78,13 @@ class AppDatabase extends _$AppDatabase {
   //   dart run drift_dev schema steps drift_schemas/ lib/data/db/schema_versions.dart
   // and add the step to onUpgrade below.
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
+      await _installSyncTriggers();
       await _seedDefaults();
       if (seedStarterCatalogue) await applyStarterCatalogue(this);
     },
@@ -122,16 +125,72 @@ class AppDatabase extends _$AppDatabase {
           from3To4: (m, schema) async {
             await m.addColumn(schema.expenses, schema.expenses.groceryLineId);
           },
+          // Schema 5: sync. Every synced table gets a uid and an edit time,
+          // and deleted rows leave a tombstone.
+          from4To5: (m, schema) async {
+            await m.createTable(schema.syncTombstones);
+            for (final (table, uid, updated) in [
+              (
+                schema.categories,
+                schema.categories.uid,
+                schema.categories.updatedAt,
+              ),
+              (schema.expenses, schema.expenses.uid, schema.expenses.updatedAt),
+              (schema.bills, schema.bills.uid, schema.bills.updatedAt),
+              (
+                schema.groceryCategories,
+                schema.groceryCategories.uid,
+                schema.groceryCategories.updatedAt,
+              ),
+              (
+                schema.groceryItems,
+                schema.groceryItems.uid,
+                schema.groceryItems.updatedAt,
+              ),
+              (
+                schema.groceryPrices,
+                schema.groceryPrices.uid,
+                schema.groceryPrices.updatedAt,
+              ),
+              (
+                schema.groceryLists,
+                schema.groceryLists.uid,
+                schema.groceryLists.updatedAt,
+              ),
+              (
+                schema.groceryLines,
+                schema.groceryLines.uid,
+                schema.groceryLines.updatedAt,
+              ),
+              (schema.budgets, schema.budgets.uid, schema.budgets.updatedAt),
+            ]) {
+              await m.addColumn(table, uid);
+              await m.addColumn(table, updated);
+            }
+            for (final sql in syncBackfillStatements()) {
+              await m.database.customStatement(sql);
+            }
+          },
         ),
       );
+      // Rows the steps below add (starter items, mirrored expenses) need a uid.
+      await _installSyncTriggers();
       if (from < 2 && seedStarterCatalogue) await applyStarterCatalogue(this);
       // Lines ticked before this change now show up in Spending too.
       if (from < 4) await GroceryRepository(this).syncAllBought();
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
+      await _installSyncTriggers();
     },
   );
+
+  /// (Re)creates the sync triggers and indexes; see `sync_tables.dart`.
+  Future<void> _installSyncTriggers() async {
+    for (final sql in syncTriggerStatements()) {
+      await customStatement(sql);
+    }
+  }
 
   Future<void> _seedDefaults() async {
     await batch((b) {

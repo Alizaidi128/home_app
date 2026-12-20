@@ -286,7 +286,9 @@ class _Segmented extends StatelessWidget {
           child: AnimatedDefaultTextStyle(
             duration: Motion.fast,
             style: context.text.labelLarge!.copyWith(
-              color: paid == value ? p.surface : p.ink,
+              color: paid == value
+                  ? (p.isDark ? p.ground : Colors.white)
+                  : p.ink,
             ),
             child: Text(label),
           ),
@@ -295,12 +297,19 @@ class _Segmented extends StatelessWidget {
     );
 
     return Container(
-      height: 46,
+      height: 50,
       padding: const EdgeInsets.all(4),
+      // A recessed track the raised thumb slides along.
       decoration: BoxDecoration(
-        color: p.surface,
+        color: Color.lerp(p.ground, p.surface, p.isDark ? 0.25 : 0.0),
         borderRadius: BorderRadius.circular(Radii.pill),
         border: Border.all(color: p.line),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.white.withValues(alpha: p.isDark ? 0.04 : 0.8),
+            offset: const Offset(0, 1),
+          ),
+        ],
       ),
       child: Stack(
         children: [
@@ -311,9 +320,32 @@ class _Segmented extends StatelessWidget {
             child: FractionallySizedBox(
               widthFactor: 0.5,
               child: Container(
+                margin: const EdgeInsets.only(bottom: 3),
                 decoration: BoxDecoration(
-                  color: p.accent,
                   borderRadius: BorderRadius.circular(Radii.pill),
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color.lerp(p.accent, Colors.white, 0.22)!,
+                      p.accent,
+                    ],
+                  ),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.3),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: edgeOf(p.accent, amount: 0.42),
+                      offset: const Offset(0, 3),
+                    ),
+                    BoxShadow(
+                      color: p.accent.withValues(alpha: 0.35),
+                      blurRadius: 14,
+                      spreadRadius: -3,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
                 ),
               ),
             ),

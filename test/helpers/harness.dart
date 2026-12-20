@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart' show SizedBox;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart' show MaterialApp, TextField;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:home_app/app/router.dart';
 import 'package:home_app/data/db/database.dart';
@@ -202,7 +203,11 @@ class Harness {
   });
 
   /// Starts the whole app on [route].
-  Future<void> open(String route, {Size size = phone}) async {
+  Future<void> open(
+    String route, {
+    Size size = phone,
+    List<Override> overrides = const [],
+  }) async {
     tester.view.physicalSize = size * 2;
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
@@ -211,6 +216,7 @@ class Harness {
         overrides: [
           databaseProvider.overrideWithValue(db),
           nowProvider.overrideWithValue(testNow),
+          ...overrides,
         ],
         child: const HomeApp(),
       ),

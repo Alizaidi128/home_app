@@ -6,8 +6,14 @@ import 'package:home_app/data/repositories/savings.dart';
 
 import 'helpers/harness.dart';
 
-Budget budget(int y, int m, int amount) =>
-    Budget(id: y * 100 + m, year: y, month: m, amount: amount);
+Budget budget(int y, int m, int amount) => Budget(
+  id: y * 100 + m,
+  year: y,
+  month: m,
+  amount: amount,
+  uid: 'b$y-$m',
+  updatedAt: 0,
+);
 
 void main() {
   group('buildSavings', () {

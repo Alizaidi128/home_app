@@ -353,8 +353,20 @@ class CircleAction extends StatelessWidget {
                       : p.line,
                 ),
                 boxShadow: solid
-                    ? Depth.glow(p.heroBottom, strength: 0.8)
-                    : Depth.card(p),
+                    ? [
+                        BoxShadow(
+                          color: edgeOf(p.heroBottom, amount: 0.5),
+                          offset: Offset(0, size * 0.07),
+                        ),
+                        ...Depth.glow(p.heroBottom, strength: 0.8),
+                      ]
+                    : [
+                        BoxShadow(
+                          color: p.line,
+                          offset: Offset(0, size * 0.05),
+                        ),
+                        ...Depth.card(p),
+                      ],
               ),
               child: Icon(
                 icon,
@@ -601,6 +613,128 @@ class ScreenHeader extends StatelessWidget {
             ),
           ),
           ?trailing,
+        ],
+      ),
+    );
+  }
+}
+
+/// A thick rounded tile with an icon on it, lit from the top left and leaning
+/// slightly, standing in a pool of its own light. Used for empty states.
+class RaisedTile extends StatelessWidget {
+  const RaisedTile({super.key, required this.icon, this.size = 74});
+  final IconData icon;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final r = size * 0.3;
+    const layers = 7;
+    final step = size * 0.018;
+    BorderRadius radius() => BorderRadius.circular(r);
+    final base = p.accent;
+    return SizedBox(
+      width: size * 1.7,
+      height: size * 1.4,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // The glow on the floor under it.
+          Positioned(
+            bottom: size * 0.03,
+            child: Container(
+              width: size * 0.9,
+              height: size * 0.14,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(size),
+                boxShadow: [
+                  BoxShadow(
+                    color: p.shadow.withValues(alpha: p.isDark ? 0.6 : 0.2),
+                    blurRadius: size * 0.2,
+                  ),
+                  BoxShadow(
+                    color: base.withValues(alpha: p.isDark ? 0.34 : 0.26),
+                    blurRadius: size * 0.5,
+                    spreadRadius: size * 0.04,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Transform.translate(
+            offset: Offset(0, -size * 0.06),
+            child: Transform(
+              alignment: Alignment.center,
+              transform: Matrix4.identity()
+                ..setEntry(3, 2, 0.0014)
+                ..rotateX(-0.12)
+                ..rotateY(-0.22),
+              child: Stack(
+                alignment: Alignment.center,
+                clipBehavior: Clip.none,
+                children: [
+                  for (var i = layers; i >= 1; i--)
+                    Transform.translate(
+                      offset: Offset(i * step * 0.35, i * step),
+                      child: Container(
+                        width: size,
+                        height: size,
+                        decoration: BoxDecoration(
+                          borderRadius: radius(),
+                          color: Color.lerp(
+                            edgeOf(base, amount: 0.3),
+                            edgeOf(base, amount: 0.7),
+                            i / layers,
+                          ),
+                        ),
+                      ),
+                    ),
+                  Container(
+                    width: size,
+                    height: size,
+                    decoration: BoxDecoration(
+                      borderRadius: radius(),
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Color.lerp(base, Colors.white, 0.3)!,
+                          base,
+                          edgeOf(base, amount: 0.22),
+                        ],
+                        stops: const [0, 0.45, 1],
+                      ),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Transform.translate(
+                          offset: Offset(size * 0.012, size * 0.03),
+                          child: Icon(
+                            icon,
+                            size: size * 0.46,
+                            color: edgeOf(
+                              base,
+                              amount: 0.6,
+                            ).withValues(alpha: 0.55),
+                          ),
+                        ),
+                        Icon(
+                          icon,
+                          size: size * 0.46,
+                          color: p.isDark ? p.ground : Colors.white,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );

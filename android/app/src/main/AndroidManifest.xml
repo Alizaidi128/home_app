@@ -1,7 +1,15 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- The tap vibration on the menu and keypad (switch in More). -->
     <uses-permission android:name="android.permission.VIBRATE"/>
+    <!-- Fingerprint or face unlock for the app lock. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+    <!-- Sync with the home server over Tailscale. That link is plain http on
+         a private 100.x address (Tailscale encrypts it), so cleartext is allowed. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Installing a downloaded update (Android still asks the user to confirm). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <application
+        android:usesCleartextTraffic="true"
         android:label="Home"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
@@ -29,6 +37,15 @@
         </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.updates"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />

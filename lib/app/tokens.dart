@@ -275,3 +275,11 @@ abstract final class Depth {
     ),
   ];
 }
+
+/// The darker shade a raised thing stands on: the visible thickness under a
+/// button, chip or key.
+Color edgeOf(Color c, {double amount = 0.38}) =>
+    Color.lerp(c, const Color(0xFF000000), amount)!;
+
+/// How thick raised buttons, chips and tabs are, in logical pixels.
+const double raisedDepth = 4;

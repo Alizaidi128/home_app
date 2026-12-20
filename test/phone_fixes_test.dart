@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart' show EdgeInsets, ListView, Row;
 import 'package:home_app/data/repositories/settings_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:home_app/core/widgets.dart' show GlassPanel;
-import 'package:material_ui/material_ui.dart' show Switch;
+import 'package:material_ui/material_ui.dart' show FilledButton, Switch;
 
 import 'helpers/harness.dart';
 
@@ -132,11 +132,18 @@ void main() {
 
       await tester.ensureVisible(find.text('Check all'));
       await h.tapText('Check all');
+      // It names the month and how many items before doing anything.
+      expect(find.text('Tick 1 item in December 2026?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Check all'));
+      await h.settle();
       expect(find.text('3 of 3 bought'), findsOneWidget);
       expect(find.text('Uncheck all'), findsOneWidget);
       expect(find.text('Check all'), findsNothing);
 
       await h.tapText('Uncheck all');
+      expect(find.text('Untick 3 items in December 2026?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Uncheck all'));
+      await h.settle();
       expect(find.text('0 of 3 bought'), findsOneWidget);
       expect(find.text('Check all'), findsOneWidget);
     });

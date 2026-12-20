@@ -47,26 +47,11 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
       child: Column(
         children: [
-          Container(
-            width: 96,
-            height: 96,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(
-                colors: [
-                  p.accent.withValues(alpha: 0.16),
-                  p.accent.withValues(alpha: 0),
-                ],
-              ),
-            ),
-            child: CategoryBadge(icon: icon, color: p.accent, size: 58),
-          ),
+          RaisedTile(icon: icon, size: 74),
           const SizedBox(height: 16),
           Text(title, style: context.text.titleMedium),
           if (message != null) ...[
@@ -176,40 +161,72 @@ class SelectChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Pressable(
+    final on = p.isDark ? p.ground : Colors.white;
+    final fg = selected ? on : p.ink;
+    const depth = 3.0;
+    // Raised like a key: an edge underneath the face, which sinks when pressed.
+    // The edge sits inside the chip's own size, so rows and lists keep their
+    // layout.
+    return PressBuilder(
       onTap: onTap,
-      child: AnimatedContainer(
+      builder: (context, down) => AnimatedContainer(
         duration: Motion.fast,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: selected ? p.accentSoft : p.surface,
           borderRadius: BorderRadius.circular(Radii.pill),
-          border: Border.all(color: selected ? p.accent : p.line),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: p.accent.withValues(alpha: 0.22),
-                    blurRadius: 14,
-                    spreadRadius: -4,
-                    offset: const Offset(0, 5),
-                  ),
-                ]
-              : null,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Icon(icon, size: 16, color: selected ? p.accent : p.muted),
-              const SizedBox(width: 6),
-            ],
-            Text(
-              label,
-              style: context.text.labelLarge!.copyWith(
-                color: selected ? p.accent : p.ink,
-              ),
+          color: selected
+              ? edgeOf(p.accent, amount: 0.42)
+              : edgeOf(p.surface, amount: p.isDark ? 0.55 : 0.12),
+          boxShadow: [
+            BoxShadow(
+              color: selected
+                  ? p.accent.withValues(alpha: down ? 0.12 : 0.30)
+                  : p.shadow.withValues(alpha: p.isDark ? 0.4 : 0.10),
+              blurRadius: 12,
+              spreadRadius: -3,
+              offset: const Offset(0, 7),
             ),
           ],
+        ),
+        padding: const EdgeInsets.only(bottom: depth),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 70),
+          transform: Matrix4.translationValues(0, down ? depth - 1 : 0, 0),
+          padding: EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 10 - depth / 2,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(Radii.pill),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: selected
+                  ? [Color.lerp(p.accent, Colors.white, 0.22)!, p.accent]
+                  : [
+                      Color.lerp(
+                        p.surface,
+                        Colors.white,
+                        p.isDark ? 0.07 : 0.7,
+                      )!,
+                      p.surface,
+                    ],
+            ),
+            border: Border.all(
+              color: selected
+                  ? Colors.white.withValues(alpha: 0.3)
+                  : Colors.white.withValues(alpha: p.isDark ? 0.08 : 0.8),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 16, color: selected ? on : p.muted),
+                const SizedBox(width: 6),
+              ],
+              Text(label, style: context.text.labelLarge!.copyWith(color: fg)),
+            ],
+          ),
         ),
       ),
     );

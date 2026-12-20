@@ -12,6 +12,7 @@ import 'package:home_app/data/db/month.dart';
 import 'package:home_app/data/starter_catalogue.dart';
 import 'package:home_app/main.dart';
 import 'package:home_app/state/db_providers.dart';
+import 'package:home_app/state/lock_service.dart';
 import 'package:home_app/state/providers.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -28,6 +29,7 @@ Future<void> shot(
   Map<String, String> settings = const {},
   Future<void> Function(WidgetTester)? after,
   Future<void> Function(Harness)? prepare,
+  bool settle = true,
 }) async {
   debugDisableShadows = false; // the test binding turns shadows off
   addTearDown(() => debugDisableShadows = true);
@@ -59,7 +61,7 @@ Future<void> shot(
   await t.pumpAndSettle(const Duration(milliseconds: 100));
   if (after != null) {
     await after(t);
-    await t.pumpAndSettle(const Duration(milliseconds: 100));
+    if (settle) await t.pumpAndSettle(const Duration(milliseconds: 100));
   }
   await expectLater(find.byKey(key), matchesGoldenFile('out/$name.png'));
 }
@@ -226,5 +228,65 @@ void main() {
   testWidgets(
     'desktop home',
     (t) => shot(t, 'desktop_home', const Size(1280, 800), '/home'),
+  );
+
+  // The lock screen, typed halfway, with the tile leaning towards the pointer.
+  for (final (name, size) in [
+    ('phone', phone),
+    ('desktop', const Size(1280, 800)),
+  ]) {
+    for (final dark in [false, true]) {
+      testWidgets(
+        '$name lock ${dark ? "dark" : "light"}',
+        (t) => shot(
+          t,
+          '${name}_lock${dark ? "_dark" : ""}',
+          size,
+          '/home',
+          mode: dark ? ThemeMode.dark : ThemeMode.light,
+          settle: false,
+          after: (t) async {
+            final c = ProviderScope.containerOf(
+              t.element(find.byType(MaterialApp)),
+            );
+            c.read(lockProvider.notifier)
+              ..enable(pin: '1234', recovery: 'blue elephant')
+              ..lockNow();
+            await t.pump(const Duration(milliseconds: 50));
+            await t.pump(const Duration(milliseconds: 900));
+            await t.tap(find.text('4'));
+            await t.tap(find.text('7'));
+            await t.pump(const Duration(milliseconds: 100));
+            final g = await t.startGesture(
+              Offset(size.width * 0.78, size.height * 0.2),
+            );
+            await g.moveBy(const Offset(1, 1));
+            await t.pump(const Duration(milliseconds: 1500));
+          },
+        ),
+      );
+    }
+  }
+
+  testWidgets(
+    'phone bills empty dark',
+    (t) => shot(
+      t,
+      'phone_bills_empty_dark',
+      phone,
+      '/bills',
+      mode: ThemeMode.dark,
+      seeded: false,
+    ),
+  );
+  testWidgets(
+    'desktop spending dark',
+    (t) => shot(
+      t,
+      'desktop_spending_dark',
+      const Size(1280, 800),
+      '/expenses',
+      mode: ThemeMode.dark,
+    ),
   );
 }
